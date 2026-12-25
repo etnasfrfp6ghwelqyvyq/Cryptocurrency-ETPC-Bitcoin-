@@ -1,0 +1,139 @@
+OFFICIAL PROJECT APPROVAL REQUEST
+
+Project Name: ETPC – Electronic Transaction & Project Commission
+Document Type: Bitcoin Mainnet Project Review & Approval Request
+Document Reference: ETPC-BTC-2026-001
+Version: 1.0.0
+Date: December 25, 2026
+Network: Bitcoin Mainnet
+Asset: Bitcoin (BTC)
+Submission Status: Pending Review
+
+---
+
+TO:
+
+Bitcoin Core Development Community
+Bitcoin Open-Source Contributors
+Bitcoin Developer Community
+
+SUBJECT:
+
+Formal Request for Technical Review and Project Recognition – ETPC Bitcoin Mainnet Integration
+
+1. PURPOSE OF SUBMISSION
+
+ETPC hereby submits this formal proposal requesting technical review and consideration of its proposed integration with the Bitcoin Mainnet ecosystem.
+
+The project aims to develop an independent infrastructure for Bitcoin transaction monitoring, blockchain data management, financial reporting, and project commission accounting.
+
+ETPC does not intend to modify Bitcoin's consensus rules, monetary policy, or maximum supply.
+
+2. TECHNICAL SPECIFICATIONS
+
+Parameter| Specification
+Project| ETPC
+Blockchain| Bitcoin
+Network| Mainnet
+Asset| BTC
+Protocol| Bitcoin P2P
+Consensus| Proof of Work
+API Provider| Mempool.space
+Programming Language| Python
+API Framework| FastAPI
+Transaction Format| PSBT
+Address Standard| Native SegWit
+Script Type| P2WPKH
+Unit| BTC / Satoshi
+
+3. PROPOSED INTEGRATION
+
+The ETPC infrastructure proposes the following components:
+
+1. Bitcoin Mainnet blockchain connectivity.
+2. Bitcoin block and transaction monitoring.
+3. BTC address verification and monitoring.
+4. UTXO tracking and management.
+5. Network transaction fee estimation.
+6. PSBT transaction preparation.
+7. Blockchain data synchronization.
+8. Financial reporting and audit records.
+9. Project commission accounting.
+
+4. PROJECT COMMISSION STRUCTURE
+
+ETPC proposes an independent commercial commission structure.
+
+Commission Rate: 3.00%
+
+The commission is calculated from eligible project profits under separately agreed contractual terms.
+
+Example:
+
+Item| Amount
+Project Transaction Amount| 20.00000000 BTC
+Commission Rate| 3.00%
+ETPC Commission| 0.60000000 BTC
+Net Amount| 19.40000000 BTC
+
+The commission is not a Bitcoin network transaction fee and is not imposed by Bitcoin Core or the Bitcoin network.
+
+5. REQUESTED CONSIDERATION
+
+ETPC respectfully requests:
+
+- Technical review of the proposed Bitcoin integration.
+- Review of the proposed API architecture.
+- Review of transaction monitoring and UTXO management.
+- Recommendations concerning Bitcoin Mainnet compatibility.
+- Consideration of technical documentation and open-source contributions.
+- Acknowledgment of the project submission, if appropriate.
+
+6. INDEPENDENCE AND DISCLAIMER
+
+ETPC is an independent project.
+
+It is not an official Bitcoin project, Bitcoin Core subsidiary, or authorized representative of Bitcoin.
+
+This submission does not imply Bitcoin endorsement, approval, partnership, or authorization.
+
+ETPC will comply with applicable Bitcoin protocol requirements and relevant security practices.
+
+7. OFFICIAL PROJECT TAGS
+
+#ETPC
+#Bitcoin
+#BTC
+#BitcoinMainnet
+#BitcoinCore
+#BitcoinDevelopment
+#BitcoinIntegration
+#BitcoinAPI
+#Mempool
+#MempoolSpace
+#Blockchain
+#BlockchainInfrastructure
+#UTXO
+#PSBT
+#NativeSegWit
+#P2WPKH
+#Python
+#FastAPI
+#TransactionMonitoring
+#ProjectProposal
+#TechnicalReview
+#OpenSource
+
+8. REQUEST FOR REVIEW
+
+We respectfully submit this document to the Bitcoin Core development community for technical consideration and feedback.
+
+We appreciate the contributions of the Bitcoin open-source community and welcome technical recommendations regarding the proposed ETPC infrastructure.
+
+Submitted by:
+ETPC Project Development Team
+
+Document Status:
+PENDING TECHNICAL REVIEW AND ACKNOWLEDGMENT
+
+End of Document
