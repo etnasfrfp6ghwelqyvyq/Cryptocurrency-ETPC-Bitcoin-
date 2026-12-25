@@ -1,0 +1,490 @@
+ETPC/pip install -r requirements.txt/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000/http://127.0.0.1:8000/docs
+│
+├── app/
+│   ├── __init__.py
+│   ├── main.py
+│   ├── config.py
+│   ├── bitcoin.py
+│   ├── commission.py
+│   └── models.py
+│
+├── .env
+├── .env.example
+├── requirements.txt
+├── README.md
+└── .gitignore
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+httpx>=0.27.0
+python-dotenv>=1.0.0
+pydantic>=2.0.0
+# ETPC PROJECT
+ETPC_PROJECT_NAME=ETPC
+ETPC_VERSION=1.0.0
+ETPC_ENVIRONMENT=production
+
+# BITCOIN NETWORK
+BITCOIN_NETWORK=mainnet
+BITCOIN_SYMBOL=BTC
+BITCOIN_DECIMALS=8
+
+# MEMPOOL API
+MEMPOOL_API_URL=https://mempool.space/api
+
+# ETPC ACCOUNTS
+ETPC_SOURCE_ADDRESS=
+ETPC_DESTINATION_ADDRESS=
+ETPC_TREASURY_ADDRESS=
+
+# COMMISSION
+ETPC_COMMISSION_RATE=0.03
+
+# API SECURITY
+ETPC_API_KEY=CHANGE_THIS_TO_A_LONG_RANDOM_SECRET
+
+# API SERVER
+HOST=127.0.0.1
+PORT=8000
+from decimal import Decimal, ROUND_DOWN
+
+COMMISSION_RATE = Decimal("0.03")
+
+def calculate_commission(amount_btc):
+
+    amount = Decimal(str(amount_btc))
+
+    commission = (
+        amount * COMMISSION_RATE
+    ).quantize(
+        Decimal("0.00000001"),
+        rounding=ROUND_DOWN
+    )
+
+    net_amount = amount - commission
+
+    return {
+        "transaction_amount": str(amount),
+        "commission_rate": "3.00%",
+        "commission_amount": str(commission),
+        "net_amount": str(net_amount),
+        "asset": "BTC"
+    }
+    import httpx
+
+from config import MEMPOOL_API_URL
+
+
+class BitcoinProvider:
+
+    def __init__(self):
+        self.base_url = MEMPOOL_API_URL
+
+    async def request(self, endpoint):
+
+        async with httpx.AsyncClient(
+            timeout=20.0
+        ) as client:
+
+            response = await client.get(
+                f"{self.base_url}{endpoint}"
+            )
+
+            response.raise_for_status()
+
+            return response.json()
+
+    async def get_address(self, address):
+
+        return await self.request(
+            f"/address/{address}"
+        )
+
+    async def get_utxo(self, address):
+
+        return await self.request(
+            f"/address/{address}/utxo"
+        )
+
+    async def get_transactions(self, address):
+
+        return await self.request(
+            f"/address/{address}/txs"
+        )
+
+    async def get_transaction(self, txid):
+
+        return await self.request(
+            f"/tx/{txid}"
+        )
+
+    async def get_transaction_status(self, txid):
+
+        return await self.request(
+            f"/tx/{txid}/status"
+        )
+
+    async def get_fee_rates(self):
+
+        return await self.request(
+            "/v1/fees/recommended"
+        )
+
+    async def get_block_height(self):
+
+        async with httpx.AsyncClient(
+            timeout=20.0
+        ) as client:
+
+            response = await client.get(
+                f"{self.base_url}/blocks/tip/height"
+            )
+
+            response.raise_for_status()
+
+            return int(response.text)
+
+    async def validate_address(self, address):
+
+        return await self.request(
+            f"/v1/validate-address/{address}"
+        )
+        from decimal import Decimal
+from pydantic import BaseModel, Field
+
+
+class TransactionRequest(BaseModel):
+
+    source_address: str
+
+    destination_address: str
+
+    amount_btc: Decimal = Field(
+        gt=0,
+        max_digits=18,
+        decimal_places=8
+    )
+
+    asset: str = "BTC"
+
+    network: str = "bitcoin-mainnet"
+
+
+class CommissionResponse(BaseModel):
+
+    transaction_amount: str
+
+    commission_rate: str
+
+    commission_amount: str
+
+    net_amount: str
+
+    asset: str
+    from fastapi import FastAPI, HTTPException, Header
+from decimal import Decimal
+import secrets
+
+from config import (
+    PROJECT_NAME,
+    PROJECT_VERSION,
+    NETWORK,
+    ASSET,
+    SOURCE_ADDRESS,
+    DESTINATION_ADDRESS,
+    TREASURY_ADDRESS,
+    COMMISSION_RATE,
+    API_KEY
+)
+
+from bitcoin import BitcoinProvider
+from commission import calculate_commission
+
+from models import TransactionRequest
+
+
+app = FastAPI(
+    title=PROJECT_NAME,
+    description="ETPC Bitcoin Mainnet API Provider",
+    version=PROJECT_VERSION
+)
+
+bitcoin = BitcoinProvider()
+
+
+# API SECURITY
+def verify_api_key(x_api_key):
+
+    if not API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="API security key is not configured"
+        )
+
+    if not x_api_key or not secrets.compare_digest(
+        x_api_key,
+        API_KEY
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized"
+        )
+
+
+# PROJECT INFORMATION
+@app.get("/")
+async def home():
+
+    return {
+        "project": PROJECT_NAME,
+        "version": PROJECT_VERSION,
+        "network": NETWORK,
+        "asset": ASSET,
+        "provider": "Mempool.space",
+        "status": "running"
+    }
+
+
+# NETWORK INFORMATION
+@app.get("/api/v1/network")
+async def network_info():
+
+    try:
+
+        height = await bitcoin.get_block_height()
+
+        return {
+            "network": "Bitcoin Mainnet",
+            "symbol": "BTC",
+            "protocol": "Bitcoin P2P",
+            "consensus": "Proof of Work",
+            "block_height": height,
+            "provider": "Mempool.space"
+        }
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=502,
+            detail=str(error)
+        )
+
+
+# ADDRESS INFORMATION
+@app.get("/api/v1/address/{address}")
+async def address_info(address: str):
+
+    try:
+
+        validation = await bitcoin.validate_address(
+            address
+        )
+
+        if not validation.get("isvalid"):
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid Bitcoin address"
+            )
+
+        data = await bitcoin.get_address(address)
+
+        return {
+            "address": address,
+            "network": NETWORK,
+            "asset": ASSET,
+            "validation": validation,
+            "balance": {
+                "confirmed": (
+                    data["chain_stats"]["funded_txo_sum"]
+                    - data["chain_stats"]["spent_txo_sum"]
+                ),
+                "mempool": (
+                    data["mempool_stats"]["funded_txo_sum"]
+                    - data["mempool_stats"]["spent_txo_sum"]
+                )
+            },
+            "unit": "satoshi"
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=502,
+            detail=str(error)
+        )
+
+
+# UTXO INFORMATION
+@app.get("/api/v1/utxo/{address}")
+async def utxo_info(address: str):
+
+    try:
+
+        return {
+            "address": address,
+            "utxo": await bitcoin.get_utxo(address)
+        }
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=502,
+            detail=str(error)
+        )
+
+
+# TRANSACTION INFORMATION
+@app.get("/api/v1/transaction/{txid}")
+async def transaction_info(txid: str):
+
+    try:
+
+        return await bitcoin.get_transaction(txid)
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=502,
+            detail=str(error)
+        )
+
+
+# TRANSACTION STATUS
+@app.get("/api/v1/transaction/{txid}/status")
+async def transaction_status(txid: str):
+
+    try:
+
+        return await bitcoin.get_transaction_status(
+            txid
+        )
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=502,
+            detail=str(error)
+        )
+
+
+# BITCOIN NETWORK FEES
+@app.get("/api/v1/fees")
+async def network_fees():
+
+    try:
+
+        return await bitcoin.get_fee_rates()
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=502,
+            detail=str(error)
+        )
+
+
+# ETPC COMMISSION CALCULATOR
+@app.post("/api/v1/commission")
+async def commission_calculator(
+    request: TransactionRequest,
+    x_api_key: str = Header(default=None)
+):
+
+    verify_api_key(x_api_key)
+
+    if request.network != "bitcoin-mainnet":
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported network"
+        )
+
+    if request.asset != "BTC":
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported asset"
+        )
+
+    result = calculate_commission(
+        request.amount_btc
+    )
+
+    return {
+        "project": PROJECT_NAME,
+        "network": NETWORK,
+        "source_address": request.source_address,
+        "destination_address": request.destination_address,
+        "treasury_address": TREASURY_ADDRESS,
+        "commission": result,
+        "transaction_execution": "NOT_EXECUTED"
+    }
+
+
+# PROJECT ACCOUNT CONFIGURATION
+@app.get("/api/v1/configuration")
+async def project_configuration():
+
+    return {
+        "project": PROJECT_NAME,
+        "version": PROJECT_VERSION,
+        "network": NETWORK,
+        "asset": ASSET,
+        "source_address": SOURCE_ADDRESS,
+        "destination_address": DESTINATION_ADDRESS,
+        "treasury_address": TREASURY_ADDRESS,
+        "commission_rate": COMMISSION_RATE,
+        "provider": "Mempool.space"
+    }
+
+
+# RUN SERVER
+if __name__ == "__main__":
+
+    import uvicorn
+
+    uvicorn.run(
+        "main:app",
+        host="127.0.0.1",
+        port=8000,
+        reload=True
+    )
+    {
+  "project": "ETPC",
+  "version": "1.0.0",
+  "transaction": {
+    "network": "bitcoin-mainnet",
+    "asset": "BTC",
+    "source_address": "",
+    "destination_address": "",
+    "amount": "20.00000000",
+    "unit": "BTC"
+  },
+  "commission": {
+    "type": "ETPC",
+    "rate": "3.00%",
+    "amount": "0.60000000",
+    "unit": "BTC"
+  },
+  "settlement": {
+    "net_amount": "19.40000000",
+    "network_fee": "calculated_separately",
+    "asset": "BTC"
+  },
+  "transaction_status": "PENDING",
+  "execution_status": "NOT_EXECUTED"
+}
+{
+  "project": "ETPC",
+  "network": "Bitcoin Mainnet",
+  "asset": "BTC",
+  "status": "SUCCESS",
+  "transaction_amount": "20.00000000",
+  "commission": {
+    "rate": "3.00%",
+    "amount": "0.60000000"
+  },
+  "net_amount": "19.40000000",
+  "unit": "BTC",
+  "transaction_execution": "NOT_EXECUTED"
+}
