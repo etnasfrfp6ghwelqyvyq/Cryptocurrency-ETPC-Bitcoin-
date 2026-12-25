@@ -1,3 +1,29 @@
+ETPC – Bitcoin Mainnet Infrastructure
+
+""Bitcoin" (https://img.shields.io/badge/Blockchain-Bitcoin-orange)" (https://bitcoin.org/)
+["Network" (https://img.shields.io/badge/Network-Mainnet-blue)]
+["Asset" (https://img.shields.io/badge/Asset-BTC-yellow)]
+["Python" (https://img.shields.io/badge/Language-Python-blue)]
+["API" (https://img.shields.io/badge/API-FastAPI-green)]
+
+ETPC is an independent Bitcoin Mainnet infrastructure project focused on blockchain connectivity, transaction monitoring, UTXO management, API integration, and PSBT transaction preparation.
+
+Project Information
+
+- Project: ETPC
+- Blockchain: Bitcoin
+- Network: Bitcoin Mainnet
+- Asset: BTC
+- Commission Model: Proposed 3% Project Profit Commission
+- API Provider: Mempool.space
+- Framework: Python / FastAPI
+
+Project Status
+
+Independent project under development.
+
+ETPC is not officially affiliated with or endorsed by Bitcoin Core or Bitcoin.org.
+
 ETPC — Electronic Transaction & Payment Core
 
 Bitcoin Blockchain Infrastructure & Transaction Management
