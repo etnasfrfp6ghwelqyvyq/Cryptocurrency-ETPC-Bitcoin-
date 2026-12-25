@@ -1,3 +1,103 @@
+ETPC – Bitcoin Block Data Integration Proposal
+
+1. Project Information
+
+Parameter| Description
+Project Name| ETPC
+Blockchain| Bitcoin
+Network| Bitcoin Mainnet
+Asset| BTC
+Symbol| BTC
+Data Provider| Mempool.space
+API Protocol| REST API
+Integration Type| Blockchain Block Data
+Programming Language| Python
+Framework| FastAPI
+Version| 1.0.0
+
+2. Bitcoin Block Information
+
+ETPC proposes integrating Bitcoin block information through the Mempool.space API.
+
+The integration will retrieve:
+
+- Block Height
+- Block Hash
+- Block Timestamp
+- Previous Block Hash
+- Block Size
+- Block Weight
+- Transaction Count
+- Mining Information
+- Block Reward
+- Total Transaction Fees
+
+3. Mempool API Endpoints
+
+Base URL:
+
+https://mempool.space/api
+
+Function| API Endpoint
+Latest Block Height| /blocks/tip/height
+Latest Block Hash| /blocks/tip/hash
+Block Information| /block/{hash}
+Block Header| /block/{hash}/header
+Block Transactions| /block/{hash}/txids
+Block Status| /block/{hash}/status
+Recent Blocks| /blocks
+Recommended Fees| /v1/fees/recommended
+Mempool Statistics| /mempool
+
+4. ETPC Block Monitoring
+
+ETPC will use block information to monitor Bitcoin network activity and transaction confirmation status.
+
+The system will maintain records of:
+
+- Block confirmation
+- Transaction identification (TXID)
+- Transaction amount
+- Network fees
+- Block inclusion status
+- Timestamp records
+
+5. ETPC Commission Structure
+
+Commission Rate: 3.00%
+
+Example:
+
+Item| Amount
+Transaction Amount| 20.00000000 BTC
+Commission Rate| 3.00%
+ETPC Commission| 0.60000000 BTC
+Net Amount| 19.40000000 BTC
+
+Commission calculations are part of the ETPC project business model and are not Bitcoin network fees.
+
+6. Integration Objective
+
+The objective is to establish an API-based integration between ETPC and Mempool.space for accessing publicly available Bitcoin blockchain information.
+
+ETPC does not propose modifying Bitcoin consensus rules, block validation, mining operations, or the Bitcoin protocol.
+
+7. Technical Reference
+
+Mempool.space API Documentation:
+
+https://mempool.space/docs/api/rest
+
+Project Repository:
+
+ETPC – Bitcoin Mainnet Integration
+
+8. Important Notice
+
+ETPC is an independent project proposal.
+
+This document does not imply official endorsement, partnership, approval, or affiliation with Mempool.space or Bitcoin Core.
+
 ETPC – Bitcoin Mainnet Infrastructure
 
 ""Bitcoin" (https://img.shields.io/badge/Blockchain-Bitcoin-orange)" (https://bitcoin.org/)
