@@ -1,0 +1,343 @@
+สํารวจระบบ Bitcoin แบบเต็มรูปแบบ
+ธุรกรรม
+1bdd178df68efbf828cae76b42e47987423b84ad50f9c70c8c7058e2537dbf39
+เวลา	2026-12-25 20:53:09
+(5 ชั่วโมง ที่ผ่านมา)
+ได้รับการยืนยัน	หลังจาก 21 นาที
+คุณสมบัติ	SegWitรากแก้วRBF
+การตรวจสอบ	คาดว่าในบล็อก
+ถูกเร่งการรวมกิจการ
+ค่าธรรมเนียม	1,334 ดาวอากาศ +432 ดาวเสาร์US$0.89
+อัตราค่าธรรมเนียม	1.00 sat/vB
+อัตราค่าธรรมเนียมที่เร่งขึ้น	
+1.33 sat/vB
+ผู้ขุด	โลโก้ของพูลขุด Foundry USAฟาวน์ดรี สหรัฐอเมริกา
+
+ช่วงเวลาของการเร่ง
+20 นาที
+1 นาที
+พบเห็นครั้งแรก
+5 ชั่วโมง ที่ผ่านมา
+ถูกเร่ง
+5 ชั่วโมง ที่ผ่านมา
+ถูกขุดเมื่อ
+5 ชั่วโมง ที่ผ่านมา
+
+การไหล
+
+อินพุตและเอาต์พุต
+BC1QC9MQS99NTE9URDA9KC8DQPR2WPGG9XHVLECSSP
+0.19575412 BTC
+พยาน	
+ 304402206305967fe1ed7eb847311488e7ad926ed7cd1393693bf363d155d0326a3ff0b602207a7737e586961353e85526b24c31ada74f403fb43d0a3ec486db7d3561461f4d01
+
+02b6f03f3aa47909932dde8b38aa05de02415b7d4f2b076f8618c9fd0d694cdf42
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 c1760814b35e4bc1b7a5b60ed0046a7050829aec
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+bc1qtcegezsac6rvxvppg50pdgkl7l9zgejvr7fvv9
+0.42635658 BTC
+พยาน	
+ 304402201a98f1db967a96e6f5b7cfa6a602055c0fce008d87ccfae50e39731469373e69022043956590080003867a4d20e6cfc5894b2ed40c430cc12401a9c12c3ae6bb982f01
+
+039f927696553c4d739aa4b7e4d3e097dc0a8f3b55738d48b93b6b13160fbd0ece
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 5e328c8a1dc686c33021451e16a2dff7ca24664c
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QJJYAHK036HMPVF0r6Hakty0A8nk5MT7xuum8E
+0.06907074 BTC
+พยาน	
+ 3044022077f7fdf9bdc6819452e5c1489eecb73cc13270fed44e383894e2f01faecf6c1a02206a22a06553b24e09f42a3283b8dddb5c8d3433bbb54212eb8251f14cd86206c301 01
+
+02083255e918b22db7017b87a56f94d108cb4ace91c7517972c2c1b1bca4ea872c
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 9489dbd9f1d5f616246f1eafdb2c8fe9e76a6d7e
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QC9MQS99NTE9URDA9KC8DQPR2WPGG9XHVLECSSP
+0.27500000 BTC
+พยาน	
+ 304402207016dc556cf95883dcde62446d641989e16b11b1dee2a289351c3053b9fb84de022049b6afb404a1f7eefbc98fa671bdf62ff17fbedc74d4916c7cd9f6353b3f966e01
+
+02b6f03f3aa47909932dde8b38aa05de02415b7d4f2b076f8618c9fd0d694cdf42
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 c1760814b35e4bc1b7a5b60ed0046a7050829aec
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QC2WJT3jk04CN98WF4T5S9ZFQTM5uv5Y6EZAKMN
+0.27468314 BTC
+พยาน	
+ 304402206f4c45f95ef4ba08db0714f2d298344c1d3c272a80293cb6eb9f72551fd7bab002203880836c7c68f5aebbd7ea073afbebe5c4f937f445d35fb10d515fd2847f3da801
+
+03cc3d11d0cef1e81eb55116ad2318f598b2d57d137089bc9fb886afa93561fc34
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 c29d25c6567d71329dc9aae90289205ee9c6509a
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QJJYAHK036HMPVF0r6Hakty0A8nk5MT7xuum8E
+0.27590750 BTC
+พยาน	
+ 3044022076f5ad44eb03c35778575c35ea97c904b51122deec32595c500ae046b7a90be402204c810bd05b0c0c2c7223b71f6551ccd61492d5bb3c552a28d313a71468f3c6dc01
+
+02083255e918b22db7017b87a56f94d108cb4ace91c7517972c2c1b1bca4ea872c
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 9489dbd9f1d5f616246f1eafdb2c8fe9e76a6d7e
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QJJYAHK036HMPVF0r6Hakty0A8nk5MT7xuum8E
+0.42136600 BTC
+พยาน	
+ 30440220758d202be69d3a09b581bb09e54ec4a121f5781b007b5ebea63b1f34aca3c3370220740f618fa96405e10e63f8ecd78f08132c8cda72866a784dd9e624614bd97b4201
+
+02083255e918b22db7017b87a56f94d108cb4ace91c7517972c2c1b1bca4ea872c
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 9489dbd9f1d5f616246f1eafdb2c8fe9e76a6d7e
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QC9MQS99NTE9URDA9KC8DQPR2WPGG9XHVLECSSP
+0.37572694 BTC
+พยาน	
+ 30440220654f1dbe47a6b67c93b2e1f3692fcac4c0cb4f0ed231d790816f11801f2954af0220098ae9685b2eac942929c126797955cb2bc60ccd6006382a861d60ad4872ef001
+
+02b6f03f3aa47909932dde8b38aa05de02415b7d4f2b076f8618c9fd0d694cdf42
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 c1760814b35e4bc1b7a5b60ed0046a7050829aec
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QC9MQS99NTE9URDA9KC8DQPR2WPGG9XHVLECSSP
+0.12784872 BTC
+พยาน	
+ 304402201cbf287d4759983a8c646730c21bcfa099a8b4fe240125dbe2dc0f289681bea8022072274b3ca7d9892878f8a742e4d4c19fb068c659d11f596d35765085aaf70b8001
+
+02b6f03f3aa47909932dde8b38aa05de02415b7d4f2b076f8618c9fd0d694cdf42
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 c1760814b35e4bc1b7a5b60ed0046a7050829aec
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+bc1q9AQXKW8kytjw24VTWXWYNPJ86XJCXAGSLNXKXN
+0.02681240 BTC
+พยาน	
+ 3044022001560ac3f1460b0388a842624de47bf988b108da492bf6288d4a2a1aa3774fd30220751143915c21c2925e629079085d40fd7ddee30a3f825dc835b8ea13e9ec02a001
+
+02bd4bbdd2141316dd3089a0b1d797295f66fe03b2f7d486456c2e72f7ba6f66c2
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 2f406b38f622e4e5558b719c498647d1a5837510
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QJJYAHK036HMPVF0r6Hakty0A8nk5MT7xuum8E
+1.39749285 BTC
+พยาน	
+ 3044022052e4bb6b5ab97d8c0ac33af06e77d892ca579b00886e65bb043800eb970bd73402207a09f1661b022660572b9b8247f13aceafb47ba3bd5e6090e5103a2b72f3a0cf01
+
+02083255e918b22db7017b87a56f94d108cb4ace91c7517972c2c1b1bca4ea872c
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 9489dbd9f1d5f616246f1eafdb2c8fe9e76a6d7e
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1Q6ZFK6Tjxf0UKXNNLZ8NQN6y0CUZ8SVaPs0M0H6
+0.32471427 BTC
+พยาน	
+ 304402203dc57daa56e29579c6d9969b427d62e2b26983bc3f4d59d456ba879e1ce258700220399e741e3debdf28f889a64b2de83e82ea338bf41459174414f5efcf4cd2e58601
+
+0265cae74c6babf1cadc20e83428369e53e08fbd6e965eefcf18923592642a8e3c
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 d0936d2e464bf9634e7f11e609e88fc7047833a1
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QJJYAHK036HMPVF0r6Hakty0A8nk5MT7xuum8E
+0.52387106 BTC
+พยาน	
+ 304402204db113a6004e0178e27dd6b8d14346b208c8cbae4576725b519f10732c45127d02205f386afa854ceb42b683637a19196eac4d36021b3793ddd0a23acb8bdbde992d01
+
+02083255e918b22db7017b87a56f94d108cb4ace91c7517972c2c1b1bca4ea872c
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 9489dbd9f1d5f616246f1eafdb2c8fe9e76a6d7e
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QJJYAHK036HMPVF0r6Hakty0A8nk5MT7xuum8E
+0.73864953 BTC
+พยาน	
+ 3044022009f3706730613a397bbb2c917f3367a05091879ccab72e48a87b0a2a5482f29502205d206c7eb33b61d7da689694f4006d3120ab095d2d68298f65f1a6a66e39b3d201
+
+02083255e918b22db7017b87a56f94d108cb4ace91c7517972c2c1b1bca4ea872c
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 9489dbd9f1d5f616246f1eafdb2c8fe9e76a6d7e
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QJJYAHK036HMPVF0r6Hakty0A8nk5MT7xuum8E
+0.01756774 BTC
+พยาน	
+ 30440220300cbfcba51ac4fa5f77c75049f503504a74a4cf9df1745de6456a43303ccb120220422717d61a9a5193aac86f28ac16acb9ea63031c0d12ac53e11ec1526d27427f01
+
+02083255e918b22db7017b87a56f94d108cb4ace91c7517972c2c1b1bca4ea872c
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 9489dbd9f1d5f616246f1eafdb2c8fe9e76a6d7e
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QJJYAHK036HMPVF0r6Hakty0A8nk5MT7xuum8E
+1.05842506 BTC
+พยาน	
+ 3044022032301c58f0ac0b6ad1ac98c2f29614955cd72e0d90b23ebdd7678d9f4c3c902202203d6b7699705cdeaee90eb72a4b7c82ba65f001dc2923bd6b096abb0953eaeb9f01
+
+02083255e918b22db7017b87a56f94d108cb4ace91c7517972c2c1b1bca4ea872c
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 9489dbd9f1d5f616246f1eafdb2c8fe9e76a6d7e
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QJJYAHK036HMPVF0r6Hakty0A8nk5MT7xuum8E
+0.15839827 BTC
+พยาน	
+ 3044022074e3c7ca804916632d2229459af6cfc59aabab21f22966d7bab5001863967ad102206a3d609388694eecb3198d358ed0834aa9d8c348e406567c2ef2c478bf7394b601
+
+02083255e918b22db7017b87a56f94d108cb4ace91c7517972c2c1b1bca4ea872c
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 9489dbd9f1d5f616246f1eafdb2c8fe9e76a6d7e
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QC9MQS99NTE9URDA9KC8DQPR2WPGG9XHVLECSSP
+0.10890636 BTC
+พยาน	
+ 30440220450a3c1e3562dc27d5321ed4bd3a2356911342a73ab5414a0b422bcf1d1c1c1fc802205f5ee1ff37d4e928034f66cde04faba0b1d6d5e28a8a50da7f22298cc53deffd01
+
+02b6f03f3aa47909932dde8b38aa05de02415b7d4f2b076f8618c9fd0d694cdf42
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 c1760814b35e4bc1b7a5b60ed0046a7050829aec
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QMN7Y67STCRKEG3J86A47JAESMJW5F0x9C5RQM3
+0.00044200 BTC
+พยาน	
+ 304402207584dceb0934630fc683304cc52aaad62979fbe9d0126287767ac68da614b10102205c47f104a96c627ba0680be860b2bc62cbe9abeb81e12a032aecea979de2154101
+
+02f755de2afdd463559e12fb4a47d797f0952807902b8efc8bd5c5f5a9d9bc5b6
+
+n ลําดับ	0xfffffffd
+สคริปต์เอาต์พุตก่อนหน้า	
+OP_0
+OP_PUSHBYTES_20 dcfc4d7a0bc0ed944647d76be97730dc9d44bcc5
+ประเภทของ output ก่อนหน้า	V0_P2WPKH
+BC1QFGG8CK0DCMM6FMUG3kQA4QNRJXA3YCGDJVU4FL
+6.79697994 BTC	
+ScriptPubKey (ASM)	
+OP_0
+OP_PUSHBYTES_20 4a107c59edc6f7a4ef888d81da826391bb12610d
+ScriptPubKey (HEX)	00144a107c59edc6f7a4ef888d81da826391bb12610d
+ชนิด	V0_P2WPKH
+
+รายละเอียด
+ขนาด	2.86 kB
+ขนาดเสมือน	1.33 kvB
+vsize ที่ถูกเปลี่ยน	1.33 kvB
+น้ำหนัก	5.32 kWU
+เวอร์ชั่น	2
+เวลาล็อก	981,555
+ซิกอปส์	19
+ธุรกรรมหกเหลี่ยม	
+®
+สํารวจระบบ Bitcoin แบบเต็มรูปแบบ
+
+
+ไทย
+
+ดอลลาร์สหรัฐ
+
+UTC+7 - เวลาอินโดจีน (ICT)
+
+BTC
+
+ไวซ์
+สำสวจ
+
+แดชบอร์ดการขุด
+
+ตัวสํารวจ lightning
+
+บล็อกล่าสุด
+
+ประกาศธุรกรรม
+
+ทดสอบธุรกรรม
+
+พรีวิวธุรกรรม
+
+เชื่อมต่อกับโหนดของเรา
+
+ข้อมูล API
+
+ศึกษา
+
+อะไรคือ Mempool?
+
+อะไรคือเครื่องมือสำรวจบล็อก?
+
+อะไรคือเครื่องมือสํารวจ mempool?
+
+ทำไมธุรกรรมของฉันถึงไม่ได้รับการยืนยัน?
+
+เป็น explorer ของคุณเอง
+
+คำถามเพิ่มเติมอื่นๆ
+
+วิจัย
+
+เครือข่าย
+
+สํารวจ Testnet3
+
+ตัวสํารวจ Testnet4
+
+เครื่องมือสํารวจ Signet
+
+เครื่องมือสํารวจ Liquid Testnet
+
+เครื่องมือสํารวจ Liquid
+
+ถูกกฎหมาย
+
+เงื่อนไขการให้บริการ
+
+นโยบายความเป็นส่วนตัว
+
+นโยบายเครื่องหมายการค้า
+
+ใบอนุญาตของบุคคลที่สาม
+
+node202.sg1.mempool.space (v3.4-dev) [a9769dc1][898e2e78]
