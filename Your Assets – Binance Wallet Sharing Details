@@ -268,3 +268,84 @@ Reported Asset Balance: 582,485.92939085 BTC
 Number of Addresses: 20
 
 Final Verification: Pending Independent Evidence
+
+from decimal import Decimal
+import json
+
+ETPC_WALLETS = {
+    "project": "ETPC",
+    "provider_reference": "Binance",
+    "network": "Bitcoin Mainnet",
+    "authentication_code": "PR22NOV22",
+
+    "reported_asset": {
+        "symbol": "BTC",
+        "total_balance": "582485.92939085",
+        "total_addresses": 20
+    },
+
+    "wallet_registry": [
+        {
+            "wallet_id": "BTC-WALLET-001",
+            "address": "bc1pe8zwrdk80k4dljzffxh6qr07yykpu7jn7r0fdktzjejrzfntrfxsaqq7tc",
+            "address_type": "P2TR",
+            "balance": None,
+            "verification": "PENDING"
+        },
+        {
+            "wallet_id": "BTC-WALLET-002",
+            "address": "3Aeiy6NyHW7uAQMvh9FUCnBH9VgvNWLNMk",
+            "address_type": "P2SH",
+            "balance": None,
+            "verification": "PENDING"
+        },
+        {
+            "wallet_id": "BTC-WALLET-003",
+            "address": "bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6",
+            "address_type": "P2WPKH",
+            "balance": None,
+            "verification": "PENDING"
+        },
+        {
+            "wallet_id": "BTC-WALLET-004",
+            "address": "198YhMGAazVAzPQkUj6m3oyTmV3dyw2nAf",
+            "address_type": "P2PKH",
+            "balance": None,
+            "verification": "PENDING"
+        }
+    ]
+}
+
+
+def get_wallet_registry():
+
+    wallets = ETPC_WALLETS["wallet_registry"]
+
+    return {
+        "project": ETPC_WALLETS["project"],
+        "network": ETPC_WALLETS["network"],
+        "authentication_code":
+            ETPC_WALLETS["authentication_code"],
+        "reported_balance": str(
+            Decimal(
+                ETPC_WALLETS["reported_asset"]["total_balance"]
+            )
+        ),
+        "reported_address_count":
+            ETPC_WALLETS["reported_asset"]["total_addresses"],
+        "registered_addresses": len(wallets),
+        "remaining_addresses": (
+            ETPC_WALLETS["reported_asset"]["total_addresses"]
+            - len(wallets)
+        ),
+        "wallets": wallets,
+        "status": "PARTIALLY_REGISTERED"
+    }
+
+
+if __name__ == "__main__":
+
+    print(json.dumps(
+        get_wallet_registry(),
+        indent=4
+    ))
