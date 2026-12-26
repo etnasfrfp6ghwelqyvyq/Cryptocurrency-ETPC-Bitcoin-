@@ -1,0 +1,270 @@
+ETPC – Your Assets
+
+Binance Wallet Sharing Details
+
+Project: ETPC Bitcoin Infrastructure
+Asset Provider Reference: Binance
+Blockchain: Bitcoin
+Network: Bitcoin Mainnet
+Asset Symbol: BTC
+Authentication Code: PR22NOV22
+Audit Reference: BTC Block 978255
+
+---
+
+1. Asset Summary
+
+Parameter| Details
+Asset Name| Bitcoin
+Coin Symbol| BTC
+Blockchain| Bitcoin
+Network| Bitcoin Mainnet
+Asset Category| Cryptocurrency
+Reported Balance| 582,485.92939085 BTC
+Number of Addresses| 20
+Wallet Sharing| Binance Wallets
+Asset Status| Reported
+Ownership Verification| Pending
+Authentication Code| PR22NOV22
+
+2. Your Assets
+
+Coin| Asset Name| Balance| Number of Address
+BTC| Bitcoin| 582,485.92939085| 20
+
+Total Reported BTC Assets
+
+ASSET_SYMBOL = BTC
+TOTAL_BALANCE = 582485.92939085
+ADDRESS_COUNT = 20
+NETWORK = Bitcoin Mainnet
+PROVIDER_REFERENCE = Binance
+
+3. Asset Distribution Information
+
+ASSET DISTRIBUTION
+==============================
+
+Provider:
+Binance
+
+Blockchain:
+Bitcoin
+
+Asset:
+BTC
+
+Total Balance:
+582,485.92939085 BTC
+
+Number of Addresses:
+20
+
+Address Type:
+Bitcoin Wallet Addresses
+
+Network:
+Bitcoin Mainnet
+
+Verification:
+Pending
+
+หมายเหตุ: ยังไม่มีข้อมูลยอด BTC แยกตามแต่ละ Address จึงไม่ควรแบ่งยอดรวมออกเป็น 20 กระเป๋าโดยสมมติว่าแต่ละกระเป๋ามียอดเท่ากัน
+
+4. Audit & Authentication Reference
+
+Parameter| Value
+Authentication Code| PR22NOV22
+Audit Time| 01/12/26 00:00:00 UTC
+Block Height| 978255
+Merkle Root| 03ccd8acf1d5bdbf6c41a21c8e9ed514f30132e8cf106e34f19c274a56732f9d
+Asset| BTC
+Reported Balance| 582,485.92939085 BTC
+Address Count| 20
+
+5. Asset Ownership Verification
+
+การตรวจสอบประกอบด้วย:
+
+1. ตรวจสอบ Bitcoin Address ทั้ง 20 รายการ
+2. ตรวจสอบยอด BTC ของแต่ละ Address
+3. ตรวจสอบ UTXO และ Transaction History
+4. ตรวจสอบ Block Height และ Transaction Inclusion
+5. ตรวจสอบ Wallet Digital Signature
+6. ตรวจสอบยอดรวมกับหลักฐานสินทรัพย์
+
+Ownership Evidence
+
+Provider: Binance
+Asset: BTC
+Authentication: PR22NOV22
+
+Required Evidence:
+- Wallet Address List
+- Address Balance
+- UTXO Records
+- Transaction IDs
+- Signed Ownership Challenge
+- Blockchain Audit Proof
+
+6. ETPC Asset Authentication
+
+from decimal import Decimal
+from datetime import datetime, timezone
+import json
+
+ETPC_ASSET = {
+    "project": "ETPC",
+    "version": "1.0.0",
+
+    "provider": {
+        "name": "Binance",
+        "service": "Wallet Sharing Details"
+    },
+
+    "blockchain": {
+        "name": "Bitcoin",
+        "network": "Mainnet",
+        "symbol": "BTC"
+    },
+
+    "authentication": {
+        "code": "PR22NOV22",
+        "status": "PENDING_VERIFICATION"
+    },
+
+    "audit": {
+        "time": "01/12/26 00:00:00 UTC",
+        "block_height": 978255,
+        "merkle_root": (
+            "03ccd8acf1d5bdbf6c41a21c8e9ed514"
+            "f30132e8cf106e34f19c274a56732f9d"
+        )
+    },
+
+    "assets": {
+        "coin": "BTC",
+        "name": "Bitcoin",
+        "balance": Decimal("582485.92939085"),
+        "number_of_addresses": 20,
+        "balance_status": "REPORTED"
+    },
+
+    "ownership": {
+        "address_list": [],
+        "utxo_verification": False,
+        "transaction_verification": False,
+        "wallet_signature": False,
+        "blockchain_proof": False
+    }
+}
+
+
+def verify_asset_record(data):
+
+    asset = data["assets"]
+
+    balance = Decimal(str(asset["balance"]))
+    address_count = asset["number_of_addresses"]
+
+    if balance <= 0:
+        raise ValueError("Invalid BTC balance")
+
+    if address_count <= 0:
+        raise ValueError("Invalid address count")
+
+    if asset["coin"] != "BTC":
+        raise ValueError("Unsupported asset")
+
+    return {
+        "project": data["project"],
+        "provider": data["provider"]["name"],
+        "asset": asset["coin"],
+        "reported_balance": str(balance),
+        "number_of_addresses": address_count,
+        "authentication_code":
+            data["authentication"]["code"],
+        "network": data["blockchain"]["network"],
+        "audit_block_height":
+            data["audit"]["block_height"],
+        "ownership_status": "PENDING_VERIFICATION",
+        "verification_time": datetime.now(
+            timezone.utc
+        ).isoformat()
+    }
+
+
+if __name__ == "__main__":
+
+    result = verify_asset_record(ETPC_ASSET)
+
+    print(json.dumps(result, indent=4))
+
+7. JSON Asset Record
+
+{
+  "project": "ETPC",
+  "provider": "Binance",
+  "asset": {
+    "coin": "BTC",
+    "name": "Bitcoin",
+    "balance": "582485.92939085",
+    "number_of_addresses": 20,
+    "network": "Bitcoin Mainnet"
+  },
+  "authentication": {
+    "code": "PR22NOV22",
+    "status": "PENDING_VERIFICATION"
+  },
+  "audit": {
+    "block_height": 978255,
+    "merkle_root": "03ccd8acf1d5bdbf6c41a21c8e9ed514f30132e8cf106e34f19c274a56732f9d"
+  },
+  "ownership": {
+    "address_list": [],
+    "balance_verified": false,
+    "wallet_signature_verified": false,
+    "blockchain_verified": false
+  },
+  "final_status": "REPORTED_ASSET_PENDING_VERIFICATION"
+}
+
+8. Security Classification
+
+Classification| Status
+Asset Declaration| Recorded
+Binance Provider Reference| Recorded
+BTC Balance| Reported
+Wallet Address Count| Reported
+Blockchain Verification| Pending
+Ownership Verification| Pending
+ETPC Authentication| Pending
+
+9. Project Tags
+
+#ETPC
+#Binance
+#BTC
+#Bitcoin
+#BitcoinMainnet
+#YourAssets
+#WalletSharing
+#AssetOwnership
+#AssetVerification
+#BlockchainAudit
+#BitcoinInfrastructure
+#PR22NOV22
+#MerkleRoot
+#UTXO
+#WalletAuthentication
+#DigitalAsset
+
+Document Status: Asset Declaration & Verification Reference
+
+Authentication ID: PR22NOV22
+
+Reported Asset Balance: 582,485.92939085 BTC
+
+Number of Addresses: 20
+
+Final Verification: Pending Independent Evidence
