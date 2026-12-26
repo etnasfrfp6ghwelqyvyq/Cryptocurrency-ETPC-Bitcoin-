@@ -1,0 +1,391 @@
+import requests
+import json
+import hashlib
+from decimal import Decimal
+from datetime import datetime, timezone
+
+# =====================================================
+# 01. PROJECT PARAMETERS
+# =====================================================
+
+PROJECT = {
+    "project_name": "ETPC",
+    "project_version": "1.0.0",
+    "module": "Bitcoin Proof of Reserves",
+    "asset": "Bitcoin",
+    "symbol": "BTC",
+    "network": "Bitcoin Mainnet",
+    "protocol": "Bitcoin P2P",
+    "consensus": "Proof of Work",
+    "data_provider": "Mempool.space",
+    "currency_unit": "BTC",
+    "smallest_unit": "Satoshi"
+}
+
+# =====================================================
+# 02. HISTORICAL PROOF OF RESERVES
+# =====================================================
+
+PROOF_OF_RESERVES = {
+    "record_id": "PR22NOV22",
+    "record_tag": "ETPC-POR-PR22NOV22",
+    "record_date": "2022-11-22",
+    "reporting_organization": "Mazars",
+    "document_type": "Proof of Reserves",
+
+    "asset_coverage": [
+        "BTC",
+        "D.BTC",
+        "N.BTC"
+    ],
+
+    "account_code": None,
+    "merkle_hash": None,
+    "merkle_leaf": None,
+
+    "assets": {
+        "asset_name": "Bitcoin",
+        "symbol": "BTC",
+        "balance": "582485.92939085",
+        "number_of_addresses": 20,
+        "average_balance_per_address": (
+            "29124.2964695425"
+        )
+    },
+
+    "source": "User-provided historical record",
+    "verification_status": "NOT_INDEPENDENTLY_VERIFIED"
+}
+
+# =====================================================
+# 03. BITCOIN BLOCK PARAMETERS
+# =====================================================
+
+BLOCK = {
+    "block_hash": (
+        "00000000000000000001be5d4845b99a"
+        "690e85c468f0e0548b08b88afebc6f94"
+    ),
+    "block_height": None,
+    "block_timestamp": None,
+    "block_size": None,
+    "block_weight": None,
+    "transaction_count": None,
+    "confirmation_status": None
+}
+
+# =====================================================
+# 04. BITCOIN WALLET PARAMETERS
+# =====================================================
+
+WALLET = {
+    "account_name": "ETPC Primary Wallet",
+    "account_code": "ETPC-BTC-PRIMARY",
+    "account_role": "Destination Wallet",
+
+    "wallet_address": (
+        "bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6"
+    ),
+
+    "network": "Bitcoin Mainnet",
+    "asset": "BTC",
+    "address_type": "Native SegWit",
+    "encoding": "Bech32",
+    "script_type": "P2WPKH",
+
+    "private_key_required": False
+}
+
+# =====================================================
+# 05. API CONFIGURATION
+# =====================================================
+
+API = {
+    "base_url": "https://mempool.space/api",
+    "timeout": 30,
+
+    "endpoints": {
+        "block": "/block/",
+        "block_status": "/block/",
+        "address": "/address/",
+        "transactions": "/address/",
+        "utxo": "/address/",
+        "validate": "/v1/validate-address/"
+    }
+}
+
+BASE_URL = API["base_url"]
+BLOCK_HASH = BLOCK["block_hash"]
+ADDRESS = WALLET["wallet_address"]
+
+API_URLS = {
+    "block": f"{BASE_URL}/block/{BLOCK_HASH}",
+
+    "block_status": (
+        f"{BASE_URL}/block/{BLOCK_HASH}/status"
+    ),
+
+    "address": f"{BASE_URL}/address/{ADDRESS}",
+
+    "transactions": (
+        f"{BASE_URL}/address/{ADDRESS}/txs"
+    ),
+
+    "utxo": f"{BASE_URL}/address/{ADDRESS}/utxo",
+
+    "validation": (
+        f"{BASE_URL}/v1/validate-address/{ADDRESS}"
+    )
+}
+
+# =====================================================
+# 06. HTTP REQUEST PARAMETERS
+# =====================================================
+
+HEADERS = {
+    "Accept": "application/json",
+    "User-Agent": "ETPC-BTC-Reserve-Import/1.0"
+}
+
+
+def api_get(endpoint):
+
+    response = requests.get(
+        endpoint,
+        headers=HEADERS,
+        timeout=API["timeout"]
+    )
+
+    response.raise_for_status()
+
+    return response.json()
+
+
+# =====================================================
+# 07. BLOCK DATA IMPORT
+# =====================================================
+
+def import_block():
+
+    data = api_get(API_URLS["block"])
+    status = api_get(API_URLS["block_status"])
+
+    return {
+        "block_hash": data.get("id"),
+        "height": data.get("height"),
+        "timestamp": data.get("timestamp"),
+        "size": data.get("size"),
+        "weight": data.get("weight"),
+        "transaction_count": data.get("tx_count"),
+        "status": status
+    }
+
+
+# =====================================================
+# 08. WALLET VALIDATION
+# =====================================================
+
+def validate_wallet():
+
+    return api_get(API_URLS["validation"])
+
+
+# =====================================================
+# 09. WALLET BALANCE IMPORT
+# =====================================================
+
+def import_balance():
+
+    data = api_get(API_URLS["address"])
+
+    chain = data.get("chain_stats", {})
+    mempool = data.get("mempool_stats", {})
+
+    confirmed_sats = (
+        chain.get("funded_txo_sum", 0)
+        - chain.get("spent_txo_sum", 0)
+    )
+
+    unconfirmed_sats = (
+        mempool.get("funded_txo_sum", 0)
+        - mempool.get("spent_txo_sum", 0)
+    )
+
+    return {
+        "confirmed_balance_btc": str(
+            Decimal(confirmed_sats) / Decimal(100_000_000)
+        ),
+
+        "unconfirmed_balance_btc": str(
+            Decimal(unconfirmed_sats) / Decimal(100_000_000)
+        ),
+
+        "total_balance_btc": str(
+            Decimal(confirmed_sats + unconfirmed_sats)
+            / Decimal(100_000_000)
+        ),
+
+        "confirmed_transactions": chain.get("tx_count"),
+        "unconfirmed_transactions": mempool.get("tx_count")
+    }
+
+
+# =====================================================
+# 10. TRANSACTION HISTORY IMPORT
+# =====================================================
+
+def import_transactions():
+
+    transactions = api_get(API_URLS["transactions"])
+
+    results = []
+
+    for tx in transactions:
+
+        results.append({
+            "txid": tx.get("txid"),
+            "confirmed": tx.get("status", {}).get(
+                "confirmed"
+            ),
+            "block_height": tx.get(
+                "status", {}
+            ).get("block_height"),
+            "block_hash": tx.get(
+                "status", {}
+            ).get("block_hash"),
+            "inputs": tx.get("vin", []),
+            "outputs": tx.get("vout", [])
+        })
+
+    return results
+
+
+# =====================================================
+# 11. UTXO IMPORT
+# =====================================================
+
+def import_utxo():
+
+    utxos = api_get(API_URLS["utxo"])
+
+    return [
+        {
+            "txid": item.get("txid"),
+            "vout": item.get("vout"),
+            "value_satoshi": item.get("value"),
+            "value_btc": str(
+                Decimal(item.get("value", 0))
+                / Decimal(100_000_000)
+            ),
+            "confirmed": item.get(
+                "status", {}
+            ).get("confirmed"),
+            "block_height": item.get(
+                "status", {}
+            ).get("block_height")
+        }
+        for item in utxos
+    ]
+
+
+# =====================================================
+# 12. PROOF OF RESERVES HASH REFERENCE
+# =====================================================
+
+def calculate_record_hash():
+
+    record = json.dumps(
+        PROOF_OF_RESERVES,
+        sort_keys=True,
+        ensure_ascii=False
+    )
+
+    return hashlib.sha256(
+        record.encode("utf-8")
+    ).hexdigest()
+
+
+# =====================================================
+# 13. MAIN ETPC IMPORT PROCESS
+# =====================================================
+
+def run_etpc():
+
+    result = {
+        "project": PROJECT,
+
+        "proof_of_reserves": PROOF_OF_RESERVES,
+
+        "block_configuration": BLOCK,
+
+        "wallet_configuration": WALLET,
+
+        "api_endpoints": API_URLS,
+
+        "block_data": import_block(),
+
+        "wallet_validation": validate_wallet(),
+
+        "wallet_balance": import_balance(),
+
+        "transactions": import_transactions(),
+
+        "utxo": import_utxo(),
+
+        "record_integrity": {
+            "sha256": calculate_record_hash(),
+            "hash_type": "SHA-256",
+            "merkle_verified": False
+        },
+
+        "metadata": {
+            "import_time": datetime.now(
+                timezone.utc
+            ).isoformat(),
+
+            "provider": "Mempool.space",
+            "import_status": "SUCCESS"
+        }
+    }
+
+    return result
+
+
+# =====================================================
+# 14. EXECUTION & JSON EXPORT
+# =====================================================
+
+if __name__ == "__main__":
+
+    try:
+
+        result = run_etpc()
+
+        with open(
+            "ETPC_BTC_Proof_of_Reserves.json",
+            "w",
+            encoding="utf-8"
+        ) as file:
+
+            json.dump(
+                result,
+                file,
+                indent=4,
+                ensure_ascii=False
+            )
+
+        print(json.dumps(
+            result,
+            indent=4,
+            ensure_ascii=False
+        ))
+
+        print("\nETPC IMPORT COMPLETED")
+
+    except requests.exceptions.RequestException as error:
+
+        print("API CONNECTION ERROR:", str(error))
+
+    except Exception as error:
+
+        print("SYSTEM ERROR:", str(error))
