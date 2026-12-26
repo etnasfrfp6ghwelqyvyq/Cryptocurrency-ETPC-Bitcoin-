@@ -1,0 +1,291 @@
+ETPC Asset Reserve V4.0.0
+Parameter
+Value
+Project
+ETPC
+Module
+Digital Asset Reserve
+Version
+4.0.0
+Record Type
+Reserve Snapshot
+Data Mode
+READ_ONLY
+Data Source
+USER_SUPPLIED_DATA
+Verification
+PENDING_EXTERNAL_VERIFICATION
+Transaction
+DISABLED
+Fund Transfer
+DISABLED
+Precision
+Decimal
+Export
+JSON
+Integrity
+SHA-256
+
+Python Code — ETPC Asset Reserve V4.0.0
+from decimal import Decimal
+from datetime import datetime, timezone
+import hashlib
+import json
+
+# =====================================================
+# ETPC DIGITAL ASSET RESERVE
+# VERSION 4.0.0
+# =====================================================
+
+PROJECT = {
+    "project_name": "ETPC",
+    "module": "Digital Asset Reserve",
+    "version": "4.0.0",
+    "record_id": "ETPC-RESERVE-V4-001",
+    "record_type": "ASSET_RESERVE_SNAPSHOT",
+    "data_mode": "READ_ONLY",
+    "data_source": "USER_SUPPLIED_DATA",
+    "verification_status": "PENDING_EXTERNAL_VERIFICATION",
+    "transaction_enabled": False,
+    "fund_transfer_enabled": False,
+    "currency_unit": "TOKEN",
+
+# =====================================================
+# ASSET RESERVE DATA
+#
+# net_account_balances:
+#   ตัวเลขชุดที่ 1
+#
+# onchain_wallet_balance:
+#   ตัวเลขชุดที่ 2
+#
+# component_1:
+#   ตัวเลขชุดที่ 3
+#
+# component_2:
+#   ตัวเลขชุดที่ 4 (ถ้ามี)
+# =====================================================
+
+RAW_ASSETS = [
+    {
+        "symbol": "ZRO",
+        "reserve_ratio": "100.09",
+        "net_account_balances": "70718455.452",
+        "onchain_wallet_balance": "70780115.583",
+        "component_1": "70780115.583",
+        "component_2": "0",
+    },
+        "symbol": "FF",
+        "reserve_ratio": "100.70",
+        "net_account_balances": "785760515.363",
+        "onchain_wallet_balance": "791288285.258",
+        "component_1": "791288285.258",
+        "component_2": "0",
+    },
+        "symbol": "ONDO",
+        "reserve_ratio": "100.05",
+        "net_account_balances": "247226723.646",
+        "onchain_wallet_balance": "247356365.288",
+        "component_1": "247356365.288",
+        "component_2": "0",
+    },
+        "symbol": "POL",
+        "reserve_ratio": "100.23",
+        "net_account_balances": "891324561.533",
+        "onchain_wallet_balance": "893418108.003",
+        "component_1": "877081498.749",
+        "component_2": "16336609.254",
+    },
+        "symbol": "PUMP",
+        "reserve_ratio": "100.33",
+        "net_account_balances": "22344849810.98",
+        "onchain_wallet_balance": "22419356519.792",
+        "component_1": "22198267607.74",
+        "component_2": "221088912.052",
+    },
+        "symbol": "TRUMP",
+        "reserve_ratio": "100.04",
+        "net_account_balances": "70209032.149",
+        "onchain_wallet_balance": "70234540.386",
+        "component_1": "70079935.711",
+        "component_2": "154604.675",
+    },
+        "symbol": "KITE",
+        "reserve_ratio": "102.56",
+        "net_account_balances": "361774833.77",
+        "onchain_wallet_balance": "371023363.374",
+        "component_1": "371023363.374",
+        "component_2": "0",
+    },
+        "symbol": "FORM",
+        "reserve_ratio": "101.95",
+        "net_account_balances": "245965276.463",
+        "onchain_wallet_balance": "250750875.495",
+        "component_1": "250750875.495",
+        "component_2": "0",
+    },
+        "symbol": "WBTC",
+        "reserve_ratio": "100.84",
+        "net_account_balances": "689.991",
+        "onchain_wallet_balance": "695.794",
+        "component_1": "672.280",
+        "component_2": "23.514",
+    },
+        "symbol": "ETHFI",
+        "reserve_ratio": "106.05",
+        "net_account_balances": "95459998.192",
+        "onchain_wallet_balance": "101233532.363",
+        "component_1": "101233532.363",
+        "component_2": "0",
+  
+# =====================================================
+# VALIDATION
+# =====================================================
+
+def validate_asset(asset):
+
+    account = Decimal(asset["net_account_balances"])
+    wallet = Decimal(asset["onchain_wallet_balance"])
+    component_1 = Decimal(asset["component_1"])
+    component_2 = Decimal(asset["component_2"])
+    ratio = Decimal(asset["reserve_ratio"])
+
+    if min(account, wallet, component_1, component_2) < 0:
+        raise ValueError("Negative balance detected")
+
+    component_total = component_1 + component_2
+
+    return {
+        "valid": True,
+        "component_total": str(component_total),
+        "component_reconciliation": component_total == wallet,
+        "balance_difference": str(wallet - account),
+        "reserve_ratio": str(ratio),
+    
+# =====================================================
+# BUILD ASSET RECORDS
+# =====================================================
+
+ASSETS = []
+
+for item in RAW_ASSETS:
+
+    validation = validate_asset(item)
+
+    record = {
+        **item,
+        "reserve_ratio": Decimal(item["reserve_ratio"]),
+        "net_account_balances": Decimal(
+            item["net_account_balances"]
+        ),
+        "onchain_wallet_balance": Decimal(
+            item["onchain_wallet_balance"]
+        ),
+        "component_1": Decimal(item["component_1"]),
+        "component_2": Decimal(item["component_2"]),
+        "validation": validation,
+        "record_status": "PENDING_EXTERNAL_VERIFICATION",
+    }
+    ASSETS.append(record)
+
+# =====================================================
+# JSON SERIALIZATION
+# =====================================================
+
+def decimal_encoder(obj):
+
+    if isinstance(obj, Decimal):
+        return str(obj)
+
+    raise TypeError(f"Unsupported type: {type(obj)}")
+
+# =====================================================
+# HASH GENERATION
+# =====================================================
+
+def generate_record_hash(data):
+
+    payload = json.dumps(
+        data,
+        default=decimal_encoder,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(
+        payload.encode("utf-8")
+    ).hexdigest()
+
+# =====================================================
+# EXPORT
+# =====================================================
+
+def export_etpc():
+
+    timestamp = datetime.now(
+        timezone.utc
+    ).isoformat()
+
+    export_data = {
+        "project": PROJECT,
+        "metadata": {
+            "created_at": timestamp,
+            "asset_count": len(ASSETS),
+            "record_status": "REFERENCE_ONLY",
+        },
+        "assets": ASSETS,
+        "security": {
+            "read_only": True,
+            "private_keys_stored": False,
+            "transaction_signing": False,
+            "withdrawal_enabled": False,
+            "transfer_enabled": False,
+    }
+    export_data["integrity"] = {
+        "algorithm": "SHA-256",
+        "record_hash": generate_record_hash(
+            export_data
+    }
+    filename = "ETPC_Asset_Reserve_V4_0.json"
+
+    with open(filename, "w", encoding="utf-8") as file:
+        json.dump(
+            export_data,
+            file,
+            default=decimal_encoder,
+            indent=4,
+            ensure_ascii=False,
+   )
+    return filename
+
+# =====================================================
+# EXECUTION
+# =====================================================
+
+if __name__ == "__main__":
+
+    filename = export_etpc()
+
+    print("ETPC ASSET RESERVE V4.0.0")
+    print("--------------------------------")
+
+    for asset in ASSETS:
+        print(
+            asset["symbol"],
+            "| Reserve Ratio:",
+            asset["reserve_ratio"],
+            "%",
+            "| Validation:",
+            asset["validation"]["valid"],
+            "| Reconciliation:",
+            asset["validation"]["component_reconciliation"],
+        )
+    print("--------------------------------")
+    print("Total Assets:", len(ASSETS))
+    print("Export:", filename)
+    print("Mode: READ_ONLY")
+    print("Transaction: DISABLED")
+    print("Status: PENDING_EXTERNAL_VERIFICATION")
+
+    Balance Validation — ตรวจสอบยอดบัญชีและยอดสำรองต้องไม่ติดลบ
+Component Reconciliation — ตรวจสอบว่าผลรวม Component 1 + Component 2 เท่ากับยอด Wallet หรือไม่
+SHA-256 Integrity — สร้าง Hash ประจำชุดข้อมูลเพื่อใช้ตรวจสอบความเปลี่ยนแปลง
