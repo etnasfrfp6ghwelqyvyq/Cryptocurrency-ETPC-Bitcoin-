@@ -1,0 +1,549 @@
+ETPC Asset Reserve Registry
+Version: 1.2.3
+Extension: #7 – Multi-Asset Reserve Records
+Account Reference: iD1074549024
+Provider: Binance
+Authentication Reference: PR22NOV22
+Programming Language: Python 3.11+
+Data Format: JSON
+Precision: Decimal
+Integrity: SHA-256
+Mode: READ ONLY / BACKUP ONLY
+1. รายการสินทรัพย์และพารามิเตอร์
+Asset	Reserve Ratio	Net Account Balance	On-chain Balance
+PLUME	100.60%	1,239,102,191.823	1,246,544,526.385
+TUSD	100.47%	12,848,740.248	12,909,086.826
+SAND	100.79%	372,117,499.471	375,051,050.041
+ARKM	100.17%	177,157,788.621	177,466,345.191
+NEIRO	100.23%	252,249,040,111.57	252,819,098,925.127
+MANA	100.76%	206,142,133.821	207,717,117.744
+DUSK	101.06%	182,201,799.268	184,136,222.681
+COMP	100.01%	598,254.024	598,315.361
+RSR	100.01%	8,598,992,906.16	8,599,869,174.723
+SSV	100.35%	4,617,875.112	4,634,240.502
+ข้อสังเกต: NEIRO และ SSV มีผลต่างระหว่างยอดรวมกับยอดที่บันทึกไว้ในองค์ประกอบ Wallet Breakdown จึงต้องแยกสถานะตรวจสอบออกจากรายการอื่น ไม่ควรนำผลต่างไปถือว่าเป็นยอดที่โอนหรือได้รับเงินจริง
+2. Python Source Code
+ไฟล์หลัก: etpc_asset_reserve_v1_2_3.py
+
+โค้ดนี้รองรับ:
+- นำเข้าข้อมูลสินทรัพย์ทั้ง 10 รายการ
+- เก็บจำนวนทศนิยมตามต้นฉบับด้วย Decimal
+- คำนวณ Reserve Ratio อัตโนมัติ
+- ตรวจสอบยอด On-chain เทียบกับยอด Net Account
+- ตรวจสอบ Wallet Breakdown
+- ตรวจจับยอดขาดหรือเกิน
+- สร้าง Record ID
+- สร้าง SHA-256 สำหรับตรวจสอบความสมบูรณ์ของข้อมูล
+- ส่งออกเป็น JSON
+- บันทึก Audit Trail
+- ป้องกันการเรียกใช้งานธุรกรรมโดยไม่ตั้งใจ
+
+# ============================================================
+# ETPC ASSET RESERVE REGISTRY
+# Version: 1.2.3
+# Extension: #7 MULTI-ASSET RESERVE RECORDS
+# ============================================================
+
+from decimal import Decimal, getcontext
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+import json
+import uuid
+
+getcontext().prec = "ต่อเดือน 0.6 BTC"
+
+# ------------------------------------------------------------
+# 01. PROJECT CONFIGURATION
+# ------------------------------------------------------------
+
+ETPC_CONFIG = {
+    "project_name": "ETPC Asset Reserve Registry",
+    "version": "1.2.3",
+    "extension": "#7",
+    "network": "MULTI_CHAIN",
+    "account_reference": "iD1074549024",
+
+    "provider": "Binance",
+    "authentication_reference": "PR22NOV22",
+
+    "record_type": "RESERVE_SNAPSHOT",
+    "record_status": "BACKUP_ONLY",
+
+    "data_format": "JSON",
+    "precision": "DECIMAL",
+    "integrity_algorithm": "SHA-256",
+
+    "mode": "READ_ONLY",
+
+    "transaction_enabled": False,
+    "transfer": False,
+    "deposit": False,
+    "withdrawal": False,
+    "approval": False,
+    "mint": False,
+    "burn": False,
+
+    "ownership_verification": "UNVERIFIED",
+    "blockchain_verification": "PENDING",
+
+    "currency_unit": "NATIVE_ASSET",
+    "timezone": "UTC"
+    
+# ------------------------------------------------------------
+# 02. RESERVE PARAMETERS
+# ------------------------------------------------------------
+
+RESERVE_PARAMETERS = {
+    "source_amount": "Net Account Balance",
+    "total_amount": "On-chain Wallet Balance",
+    "recorded_amount": "Recorded Wallet Breakdown",
+
+    "reserve_ratio_formula": (
+        "(total_amount / source_amount) * 100"
+    ),
+    "difference_formula": (
+        "total_amount - recorded_amount"
+    ),
+    "tolerance": Decimal("0.01"),
+
+    "decimal_precision": 50,
+
+    "rounding": "ROUND_HALF_UP",
+
+    "require_non_negative": True,
+    "require_positive_source": True,
+    "require_balance_reconciliation": True
+
+# ------------------------------------------------------------
+# 03. ASSET DATABASE
+# ------------------------------------------------------------
+
+RAW_ASSETS = [
+
+    {
+        "symbol": "PLUME",
+        "reported_ratio": "100.60",
+        "source_amount": "1239102191.823",
+        "total_amount": "1246544526.385",
+        "recorded_amount": "1246544526.385"
+    },
+        "symbol": "TUSD",
+        "reported_ratio": "100.47",
+        "source_amount": "12848740.248",
+        "total_amount": "12909086.826",
+        "recorded_amount": "12909086.826"
+    },
+        "symbol": "SAND",
+        "reported_ratio": "100.79",
+        "source_amount": "372117499.471",
+        "total_amount": "375051050.041",
+        "recorded_amount": "375051050.041"
+    },
+        "symbol": "ARKM",
+        "reported_ratio": "100.17",
+        "source_amount": "177157788.621",
+        "total_amount": "177466345.191",
+        "recorded_amount": "177466345.191"
+    },
+        "symbol": "NEIRO",
+        "reported_ratio": "100.23",
+        "source_amount": "252249040111.57",
+        "total_amount": "252819098925.127",
+        "recorded_amount": "252298029305.00"
+    },
+        "symbol": "MANA",
+        "reported_ratio": "100.76",
+        "source_amount": "206142133.821",
+        "total_amount": "207717117.744",
+        "recorded_amount": "207717117.744"
+    },
+        "symbol": "DUSK",
+        "reported_ratio": "101.06",
+        "source_amount": "182201799.268",
+        "total_amount": "184136222.681",
+        "recorded_amount": "184136222.681"
+    },
+        "symbol": "COMP",
+        "reported_ratio": "100.01",
+        "source_amount": "598254.024",
+        "total_amount": "598315.361",
+        "recorded_amount": "598315.361"
+    },
+        "symbol": "RSR",
+        "reported_ratio": "100.01",
+        "source_amount": "8598992906.16",
+        "total_amount": "8599869174.723",
+        "recorded_amount": "8599869174.723"
+    },
+        "symbol": "SSV",
+        "reported_ratio": "100.35",
+        "source_amount": "4617875.112",
+        "total_amount": "4634240.502",
+        "recorded_amount": "4579543.846"
+        
+# ------------------------------------------------------------
+# 04. HELPER FUNCTIONS
+# ------------------------------------------------------------
+
+def decimal_string(value):
+    return format(Decimal(str(value)), "f")
+
+def calculate_reserve_ratio(source, total):
+
+    if source <= 0:
+        raise ValueError("Source amount must be positive")
+
+    return (total / source) * Decimal("100")
+
+def calculate_difference(total, recorded):
+
+    return total - recorded
+
+def generate_hash(data):
+
+    canonical = json.dumps(
+        data,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False
+    )
+    return sha256(
+        canonical.encode("utf-8")
+    ).hexdigest()
+    
+# ------------------------------------------------------------
+# 05. ASSET VALIDATION
+# ------------------------------------------------------------
+
+def validate_asset(asset):
+
+    source = Decimal(asset["source_amount"])
+    total = Decimal(asset["total_amount"])
+    recorded = Decimal(asset["recorded_amount"])
+
+    reported = Decimal(asset["reported_ratio"])
+
+    if source <= 0:
+        raise ValueError(
+            f"{asset['symbol']}: Invalid source amount"
+        )
+    if total < 0 or recorded < 0:
+        raise ValueError(
+            f"{asset['symbol']}: Negative balance"
+        )
+    calculated = calculate_reserve_ratio(
+        source,
+        total
+    )
+    difference = calculate_difference(
+        total,
+        recorded
+    )
+    calculated_rounded = calculated.quantize(
+        Decimal("0.01")
+    )
+    ratio_matches = (
+        calculated_rounded == reported
+    )
+    breakdown_matches = (
+        difference == Decimal("0")
+    )
+    if not ratio_matches:
+        status = "RATIO_MISMATCH"
+
+    elif not breakdown_matches:
+        status = "RECONCILIATION_REQUIRED"
+
+    else:
+        status = "BALANCED"
+
+    return {
+        "calculated_ratio": decimal_string(calculated),
+        "difference": decimal_string(difference),
+        "ratio_matches": ratio_matches,
+        "breakdown_matches": breakdown_matches,
+        "validation_status": status
+        
+# ------------------------------------------------------------
+# 06. BUILD RESERVE RECORD
+# ------------------------------------------------------------
+
+def build_record(asset):
+
+    validation = validate_asset(asset)
+
+    source = Decimal(asset["source_amount"])
+    total = Decimal(asset["total_amount"])
+    recorded = Decimal(asset["recorded_amount"])
+
+    now = datetime.now(
+        timezone.utc
+    ).isoformat()
+
+    record = {
+
+        "asset_id": str(uuid.uuid4()),
+
+        "tag": f"ETPC-{asset['symbol']}-RESERVE",
+
+        "symbol": asset["symbol"],
+
+        "record_id": (
+            f"iD1074549024-{asset['symbol']}-"
+            f"PR22NOV22"
+        ),
+        "record_type": "RESERVE_SNAPSHOT",
+
+        "account_reference": (
+            ETPC_CONFIG["account_reference"]
+        ),
+        "provider": ETPC_CONFIG["provider"],
+
+        "authentication_reference": (
+            ETPC_CONFIG["authentication_reference"]
+        ),
+        "reported_ratio": asset["reported_ratio"],
+
+        "calculated_ratio": (
+            validation["calculated_ratio"]
+        ),
+        "source_amount": decimal_string(source),
+
+        "total_amount": decimal_string(total),
+
+        "recorded_amount": decimal_string(recorded),
+
+        "difference": validation["difference"],
+
+        "wallet_breakdown": {
+
+            "component_1": decimal_string(recorded),
+
+            "component_2": "0",
+
+            "total": decimal_string(recorded),
+
+            "reconciliation_difference": (
+                validation["difference"]
+        },
+        "validation": validation,
+
+        "blockchain": {
+
+            "network": "MULTI_CHAIN",
+
+            "chain_id": None,
+
+            "contract_address": None,
+
+            "wallet_address": None,
+
+            "transaction_hash": None,
+
+            "verification_status": "PENDING"
+        },
+        "ownership": {
+
+            "account_reference": (
+                ETPC_CONFIG["account_reference"]
+            ),
+            "ownership_status": "UNVERIFIED",
+
+            "custody_status": "NOT_ESTABLISHED"
+        },
+        "transaction": {
+
+            "enabled": False,
+
+            "transfer": False,
+
+            "deposit": False,
+
+            "withdrawal": False,
+
+            "approval": False,
+
+            "status": "NO_TRANSACTION"
+        },
+        "record_status": "BACKUP_ONLY",
+
+        "created_at": now,
+
+        "updated_at": now
+    }
+    # Hash excludes its own hash field
+    record["record_hash"] = generate_hash(record)
+
+    return record
+# ------------------------------------------------------------
+# 07. GENERATE REGISTRY
+# ------------------------------------------------------------
+
+def generate_registry():
+
+    records = []
+
+    for asset in RAW_ASSETS:
+
+        record = build_record(asset)
+
+        records.append(record)
+
+    registry = {
+
+        "project": ETPC_CONFIG,
+
+        "parameters": {
+
+            key: (
+                decimal_string(value)
+                if isinstance(value, Decimal)
+                else value
+            )
+            for key, value in RESERVE_PARAMETERS.items()
+        },
+        "registry": {
+
+            "registry_id": (
+                "ETPC-ASSET-RESERVE-V1.2.3-EXT7"
+            ),
+            "account_reference": (
+                ETPC_CONFIG["account_reference"]
+            ),
+            "asset_count": len(records),
+
+            "snapshot_type": "MANUAL_IMPORT",
+
+            "records": records
+        },
+        "audit": {
+
+            "created_at": datetime.now(
+                timezone.utc
+            ).isoformat(),
+
+            "record_count": len(records),
+
+            "integrity": "SHA-256",
+
+            "transaction_status": "DISABLED"
+            
+    return registry
+    
+# ------------------------------------------------------------
+# 08. EXPORT JSON
+# ------------------------------------------------------------
+
+def export_registry():
+
+    registry = generate_registry()
+
+    output_file = Path(
+        "ETPC_Asset_Reserve_V1_2_3.json"
+    )
+    with output_file.open(
+        "w",
+        encoding="utf-8"
+    ) as file:
+    
+        json.dump(
+            registry,
+            file,
+            indent=4,
+            ensure_ascii=False
+        )
+    print("=" * 60)
+
+    print("ETPC ASSET RESERVE REGISTRY")
+
+    print("VERSION:", ETPC_CONFIG["version"])
+
+    print("ACCOUNT:", ETPC_CONFIG["account_reference"])
+
+    print("ASSETS:", len(registry["registry"]["records"]))
+
+    print("OUTPUT:", output_file)
+
+    print("=" * 60)
+
+    for record in registry["registry"]["records"]:
+
+        print(
+            record["symbol"],
+            "|",
+            record["validation"]["validation_status"],
+            "| Difference:",
+            record["difference"]
+        )
+    print("=" * 60)
+
+    return registry
+
+# ------------------------------------------------------------
+# 09. MAIN EXECUTION
+# ------------------------------------------------------------
+
+if __name__ == "__main__":
+
+    export_registry()
+
+    Wallet Breakdown
+Asset	On-chain Total	Recorded Total	Difference	Status
+PLUME	1,246,544,526.385	1,246,544,526.385	0	BALANCED
+TUSD	12,909,086.826	12,909,086.826	0	BALANCED
+SAND	375,051,050.041	375,051,050.041	0	BALANCED
+ARKM	177,466,345.191	177,466,345.191	0	BALANCED
+NEIRO	252,819,098,925.127	252,298,029,305.000	521,069,620.127	RECONCILIATION REQUIRED
+MANA	207,717,117.744	207,717,117.744	0	BALANCED
+DUSK	184,136,222.681	184,136,222.681	0	BALANCED
+COMP	598,315.361	598,315.361	0	BALANCED
+RSR	8,599,869,174.723	8,599,869,174.723	0	BALANCED
+SSV	4,634,240.502	4,579,543.846	54,696.656	RECONCILIATION REQUIRED
+
+Wallet Breakdown
+เนื่องจากข้อมูลต้นทางไม่ได้ระบุรายละเอียดองค์ประกอบย่อยของ Wallet จึงไม่ควรสร้าง Component 1 หรือ Component 2 ขึ้นมาเอง
+
+ให้ใช้โครงสร้างนี้แทนใน build_record():
+
+build_record():
+"wallet_breakdown": {
+
+    "component_1": None,
+
+    "component_2": None,
+
+    "reported_recorded_total": decimal_string(recorded),
+
+    "onchain_total": decimal_string(total),
+
+    "difference": validation["difference"],
+
+    "verification_status": (
+        "PENDING_COMPONENT_DETAILS"
+        if Decimal(validation["difference"]) != 0
+        else "AMOUNT_MATCHED"
+
+        ติดตั้ง Python 3.11 ขึ้นไป จากนั้นเรียก:python etpc_asset_reserve_v1_2_3.py
+    ระบบจะสร้าง:ETPC_Asset_Reserve_V1_2_3.json
+
+    พร้อมข้อมูลสินทรัพย์และ Record Hash ของแต่ละรายการ
+7. สถานะและข้อจำกัดของระบบ
+Parameter	Value
+Asset Records	10
+Account Reference	iD1074549024
+Record Type	RESERVE_SNAPSHOT
+Import Mode	MANUAL_IMPORT
+Transaction	DISABLED
+Transfer	DISABLED
+Withdrawal	DISABLED
+Deposit	DISABLED
+Blockchain Verification	PENDING
+Ownership Verification	UNVERIFIED
+Data Integrity	SHA-256
+Backup Status	ACTIVE
+ข้อสำคัญ: ข้อมูลชุดนี้เป็นข้อมูลที่นำเข้าจากรายการที่ให้มา ยังไม่ได้เชื่อมต่อ RPC หรือยืนยันยอดกับ Blockchain Explorer และ SHA-256 ใช้ตรวจสอบความเปลี่ยนแปลงของข้อมูล ไม่ใช่หลักฐานยืนยันกรรมสิทธิ์หรือ Proof of Reserves
+
+สรุป: Extension #7 เพิ่มสินทรัพย์ 10 รายการเข้าสู่ทะเบียน ETPC โดยรักษาตัวเลขต้นฉบับ แยกผลต่าง NEIRO และ SSV และไม่สร้างธุรกรรมทางการเงินใด ๆ
+
+สามารถต่อยอดเป็น Extension #8 สำหรับระบบตรวจสอบ RPC, Blockchain Explorer และ Asset Reconciliation โดยแยกข้อมูลที่นำเข้าออกจากข้อมูลที่ตรวจสอบบนเครือข่ายจริงได้ต่อไป
