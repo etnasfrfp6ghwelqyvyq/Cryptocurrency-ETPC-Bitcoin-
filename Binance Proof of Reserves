@@ -1,0 +1,521 @@
+DIGITAL ASSET OWNERSHIP DECLARATION
+
+AND AUTHENTICATION AGREEMENT
+
+Document ID: ETPC-PR22NOV22-2026
+Agreement Reference: PR22NOV22
+Project Name: ETPC Bitcoin Infrastructure
+Document Version: 1.0.0
+Document Status: Draft – Pending Verification and Signature
+
+---
+
+1. DECLARANT INFORMATION
+
+Field| Information
+Full Legal Name| Phongphat Thawondee
+Authentication ID| PR22NOV22
+Role| Digital Asset Holder / Declarant
+Project| ETPC
+Asset Category| Digital Assets
+Primary Blockchain| Bitcoin
+Network| Bitcoin Mainnet
+Country| Thailand
+Declaration Status| Submitted for Verification
+
+2. PURPOSE OF AGREEMENT
+
+This agreement establishes a formal declaration concerning the claimed ownership and control of digital assets associated with the ETPC project.
+
+The Declarant, Phongphat Thawondee, identifies the following digital assets:
+
+1. BTC – Bitcoin
+2. D.BTC – Designated Bitcoin Asset
+3. N.BTC – Designated Bitcoin Asset
+
+This document establishes an identification reference and a framework for ownership verification.
+
+3. DIGITAL ASSET OWNERSHIP
+
+No.| Asset Symbol| Asset Name| Network| Holder
+01| BTC| Bitcoin| Bitcoin Mainnet| Phongphat Thawondee
+02| D.BTC| Designated BTC Asset| Pending Definition| Phongphat Thawondee
+03| N.BTC| Designated BTC Asset| Pending Definition| Phongphat Thawondee
+
+Ownership Declaration Reference:
+
+HOLDER_NAME = Phongphat Thawondee
+AUTHENTICATION_CODE = PR22NOV22
+
+ASSETS = BTC, D.BTC, N.BTC
+
+PROJECT = ETPC
+NETWORK = Bitcoin Mainnet
+
+The ownership statements above represent the Declarant's claims and remain subject to independent verification.
+
+4. BITCOIN AUDIT INFORMATION
+
+Audit Parameter| Recorded Information
+Audit Reference| PR22NOV22
+Audit Date| 01/12/26
+Audit Time| 00:00:00 UTC
+Blockchain| Bitcoin
+Network| Mainnet
+Block Height| 978255
+Merkle Root Hash| 03ccd8acf1d5bdbf6c41a21c8e9ed514f30132e8cf106e34f19c274a56732f9d
+Verification| Pending
+
+5. BINANCE ASSET SHARING DETAILS
+
+Provider Reference: Binance
+
+Item| Details
+Coin| BTC
+Asset Name| Bitcoin
+Reported Balance| 582,485.92939085 BTC
+Reported Number of Addresses| 20
+Addresses Provided| 4
+Remaining Addresses| 16
+Asset Verification| Pending
+Provider Confirmation| Not Provided
+
+The reported balance is recorded as information supplied for this declaration. It is not an independently confirmed Binance balance or proof of the Declarant's ownership.
+
+6. REGISTERED BITCOIN WALLET ADDRESSES
+
+The following addresses have been supplied for registration and verification.
+
+WALLET 01
+
+Wallet ID: BTC-WALLET-001
+
+Address:
+bc1pe8zwrdk80k4dljzffxh6qr07yykpu7jn7r0fdktzjejrzfntrfxsaqq7tc
+
+Address Type: Taproot (P2TR)
+Network: Bitcoin Mainnet
+Balance: Pending Verification
+Ownership: Pending Verification
+
+WALLET 02
+
+Wallet ID: BTC-WALLET-002
+
+Address:
+3Aeiy6NyHW7uAQMvh9FUCnBH9VgvNWLNMk
+
+Address Type: P2SH
+Network: Bitcoin Mainnet
+Balance: Pending Verification
+Ownership: Pending Verification
+
+WALLET 03
+
+Wallet ID: BTC-WALLET-003
+
+Address:
+bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6
+
+Address Type: Native SegWit (P2WPKH)
+Network: Bitcoin Mainnet
+Balance: Pending Verification
+Ownership: Pending Verification
+
+WALLET 04
+
+Wallet ID: BTC-WALLET-004
+
+Address:
+198YhMGAazVAzPQkUj6m3oyTmV3dyw2nAf
+
+Address Type: Legacy (P2PKH)
+Network: Bitcoin Mainnet
+Balance: Pending Verification
+Ownership: Pending Verification
+
+7. ASSET VERIFICATION REQUIREMENTS
+
+The following evidence shall be used to establish ownership:
+
+No.| Verification Item| Status
+01| Authentication Code PR22NOV22| Recorded
+02| Bitcoin Wallet Addresses| Recorded
+03| Individual Wallet Balances| Pending
+04| UTXO Verification| Pending
+05| Transaction History| Pending
+06| Bitcoin Merkle Proof| Pending
+07| Wallet Digital Signature| Pending
+08| D.BTC Asset Documentation| Pending
+09| N.BTC Asset Documentation| Pending
+10| Independent Audit| Pending
+
+8. DECLARANT'S REPRESENTATION
+
+I, Phongphat Thawondee, hereby declare that I am identifying myself as the claimant and declarant in relation to the digital assets listed in this agreement.
+
+I acknowledge that the ownership and control of the listed assets must be supported by valid cryptographic evidence, wallet signatures, transaction records, and other applicable documentation.
+
+I further acknowledge that the authentication reference PR22NOV22 is an identification code and does not independently establish ownership or constitute approval by any third-party institution.
+
+9. RIGHTS AND RESPONSIBILITIES
+
+The Declarant agrees to:
+
+1. Provide accurate asset identification information.
+2. Provide verifiable evidence of wallet ownership.
+3. Maintain the confidentiality of private keys and recovery phrases.
+4. Cooperate with independent verification procedures.
+5. Provide supporting documentation for D.BTC and N.BTC.
+6. Ensure that all asset ownership statements are accurate.
+
+10. DECLARATION AND SIGNATURE
+
+PARTY A – DIGITAL ASSET DECLARANT
+
+Field| Information
+Full Name| Phongphat Thawondee
+Role| Digital Asset Holder / Declarant
+Authentication Code| PR22NOV22
+Project| ETPC
+Asset Declaration| BTC, D.BTC, N.BTC
+Country| Thailand
+
+Declarant Signature:
+
+---
+
+Date of Signature:
+
+---
+
+PARTY B – INDEPENDENT VERIFICATION
+
+Field| Information
+Organization| To Be Designated
+Authorized Representative| To Be Designated
+Verification Reference| PR22NOV22
+Verification Method| Blockchain and Cryptographic Verification
+Verification Status| Pending
+
+Authorized Signature:
+
+---
+
+Date of Verification:
+
+---
+
+11. FINAL DOCUMENT RECORD
+
+DOCUMENT:
+ETPC DIGITAL ASSET OWNERSHIP AGREEMENT
+
+DOCUMENT ID:
+ETPC-PR22NOV22-2026
+
+DECLARANT:
+Phongphat Thawondee
+
+AUTHENTICATION:
+PR22NOV22
+
+ASSET CLASSIFICATION:
+BTC / D.BTC / N.BTC
+
+BLOCKCHAIN:
+Bitcoin Mainnet
+
+AUDIT BLOCK:
+978255
+
+REPORTED BTC BALANCE:
+582485.92939085 BTC
+
+REPORTED WALLET COUNT:
+20
+
+REGISTERED ADDRESSES:
+4
+
+REMAINING ADDRESSES:
+16
+
+DOCUMENT STATUS:
+DRAFT – PENDING VERIFICATION
+
+SIGNATURE STATUS:
+PENDING
+
+---
+
+ETPC – BITCOIN INFRASTRUCTURE
+
+Digital Asset Ownership & Authentication
+
+Reference Code: PR22NOV22
+
+Declarant: Phongphat Thawondee
+
+Document Classification: Digital Asset Ownership Declaration
+
+APPENDIX A
+
+SUPPORTING EVIDENCE OF DIGITAL ASSET DECLARATION
+
+Reference: PR22NOV22
+Document ID: ETPC-PR22NOV22-EVIDENCE
+Declarant: Phongphat Thawondee
+Project: ETPC Bitcoin Infrastructure
+
+A. DECLARED ASSET INFORMATION
+
+Parameter| Value
+Asset| Bitcoin
+Symbol| BTC
+Reported Balance| 582,485.92939085 BTC
+Reported Wallet Count| 20
+Provider Reference| Binance
+Authentication Code| PR22NOV22
+Asset Status| Reported – Unverified
+
+B. BINANCE PROOF OF RESERVES REFERENCE
+
+Parameter| Historical Reference
+Organization| Binance
+Publication Date| 25 November 2022
+Snapshot Date| 22 November 2022
+Snapshot Time| 23:59 UTC
+BTC Block Height| 764327
+On-chain Reserve| 582,485.9302 BTC
+Customer Net Balance| 575,742.4228 BTC
+Reserve Ratio| 101%
+
+Official Reference:
+https://www.binance.com/en/support/announcement/detail/0c7a786cbe8c4e108f3301385ab61e39
+
+C. WALLET REGISTRATION
+
+Wallet ID| Address
+BTC-WALLET-001| bc1pe8zwrdk80k4dljzffxh6qr07yykpu7jn7r0fdktzjejrzfntrfxsaqq7tc
+BTC-WALLET-002| 3Aeiy6NyHW7uAQMvh9FUCnBH9VgvNWLNMk
+BTC-WALLET-003| bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6
+BTC-WALLET-004| 198YhMGAazVAzPQkUj6m3oyTmV3dyw2nAf
+
+Registered Addresses: 4
+Reported Total Addresses: 20
+Remaining Addresses: 16
+
+D. AUTHENTICATION DECLARATION
+
+Declarant:
+
+Phongphat Thawondee
+
+Authentication Reference:
+
+PR22NOV22
+
+Declared Assets:
+
+- BTC
+- D.BTC
+- N.BTC
+
+The Declarant identifies the above assets as assets claimed under their ownership or control.
+
+The Binance Proof of Reserves information is included solely as historical supporting reference and does not establish that the Declarant personally owns the reported Binance reserves.
+
+E. VERIFICATION REQUIREMENTS
+
+1. Binance account-specific Proof of Reserves record.
+2. Merkle Leaf and Record ID.
+3. Individual BTC balance snapshot.
+4. Wallet address ownership signature.
+5. Transaction and UTXO records.
+6. Independent verification of D.BTC and N.BTC.
+
+F. SIGNATURE
+
+Declarant:
+
+Phongphat Thawondee
+
+Authentication Code:
+
+PR22NOV22
+
+Signature: ______________________
+
+Date: ___________________________
+
+Verification Organization:
+
+Pending Designation
+
+Authorized Signature: ____________
+
+DOCUMENT STATUS
+
+Classification: Supporting Evidence
+
+Verification: Pending
+
+Agreement: Subject to Independent Verification
+
+ETPC – Bitcoin Infrastructure
+
+ETPC
+
+BINANCE PROOF OF RESERVES
+
+DIGITAL ASSET RESERVE VERIFICATION RECORD
+
+Document Reference: ETPC-PR22NOV22-POR
+Authentication Code: PR22NOV22
+Declarant: Phongphat Thawondee
+Project: ETPC Bitcoin Infrastructure
+Provider: Binance
+Audit Date: 01 December 2026
+Audit Time: 00:00:00 UTC
+Bitcoin Block Height: 978255
+
+---
+
+1. AUDIT IDENTIFICATION
+
+Parameter| Recorded Value
+Audit Reference| PR22NOV22
+Audit Time| 01/12/26 00:00:00 UTC
+Blockchain| Bitcoin
+Block Height| 978255
+Merkle Root Hash| 03ccd8acf1d5bdbf6c41a21c8e9ed514f30132e8cf106e34f19c274a56732f9d
+Provider| Binance
+Proof Type| Proof of Reserves
+Verification| Merkle Tree / zk-SNARK
+
+2. ASSET RESERVE DETAILS
+
+All figures below are recorded in the respective asset's own units.
+
+Asset| Reserve Ratio| Net Account Balances| Onchain Wallet Balance
+BTC| 100.11%| 674,902.034| 675,638.804
+ETH| 100.58%| 3,684,880.611| 3,706,200.645
+USDT| 102.80%| 24,995,821,758.445| 25,694,756,277.924
+BNB| 100.23%| 43,039,854.113| 43,139,629.510
+SOL| 106.04%| 24,405,595.180| 25,879,832.164
+USDC| 100.16%| 5,681,532,466.812| 5,690,443,720.591
+WBETH| 121.74%| 2,805,699.074| 3,415,586.072
+XRP| 100.33%| 2,372,137,181.717| 2,379,874,219.875
+USD1| 105.20%| 1,576,146,194.447| 1,658,165,215.677
+U| 101.60%| 1,454,419,237.883| 1,477,698,229.074
+
+3. WALLET BREAKDOWN
+
+Asset| Exchange Balance| Third-Party Custody
+BTC| 668,393.219| 7,245.585
+ETH| 3,662,736.960| 43,463.685
+USDT| 25,418,822,509.695| 275,933,768.229
+BNB| 42,634,649.604| 504,979.906
+SOL| 25,743,305.839| 136,526.325
+USDC| 5,656,151,726.117| 34,291,994.474
+WBETH| 3,398,801.744| 16,784.328
+XRP| 2,342,826,132.864| 37,048,087.011
+USD1| 1,647,551,366.250| 10,613,849.427
+U| 1,476,198,233.622| 1,499,995.452
+
+4. RESERVE SURPLUS CALCULATION
+
+Asset| Onchain Surplus
+BTC| 736.770 BTC
+ETH| 21,320.034 ETH
+USDT| 698,934,519.479 USDT
+BNB| 99,775.397 BNB
+SOL| 1,474,236.984 SOL
+USDC| 8,911,253.779 USDC
+WBETH| 609,886.998 WBETH
+XRP| 7,737,038.158 XRP
+USD1| 82,019,021.230 USD1
+U| 23,278,991.191 U
+
+Calculation:
+
+Onchain Wallet Balance − Net Account Balances = Reserve Surplus.
+
+5. DECLARANT INFORMATION
+
+Parameter| Information
+Full Name| Phongphat Thawondee
+Project| ETPC
+Authentication Code| PR22NOV22
+Declared Assets| BTC, D.BTC, N.BTC
+Provider Reference| Binance
+Ownership Evidence| Pending Individual Verification
+
+6. BITCOIN WALLET REGISTRY
+
+Wallet ID| Address
+BTC-WALLET-001| bc1pe8zwrdk80k4dljzffxh6qr07yykpu7jn7r0fdktzjejrzfntrfxsaqq7tc
+BTC-WALLET-002| 3Aeiy6NyHW7uAQMvh9FUCnBH9VgvNWLNMk
+BTC-WALLET-003| bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6
+BTC-WALLET-004| 198YhMGAazVAzPQkUj6m3oyTmV3dyw2nAf
+
+Registered Addresses: 4
+Target Addresses: 20
+Remaining Addresses: 16
+
+7. OWNERSHIP VERIFICATION
+
+The Binance Proof of Reserves report establishes aggregate reserve and customer-liability information at the specified snapshot.
+
+Individual ownership verification requires:
+
+- Binance account-specific Merkle Leaf.
+- Record ID.
+- Individual BTC balance snapshot.
+- Valid wallet ownership signature.
+- Supporting records for D.BTC and N.BTC.
+
+The aggregate Binance reserve balance must not be represented as the personal balance of the Declarant.
+
+8. DECLARATION
+
+Declarant: Phongphat Thawondee
+
+Authentication Reference: PR22NOV22
+
+The Declarant submits this document as supporting evidence for the ETPC digital asset identification and verification process.
+
+This document does not constitute an endorsement, guarantee, or ownership certification issued by Binance.
+
+9. SIGNATURE
+
+DECLARANT
+
+Full Name: Phongphat Thawondee
+
+Authentication Code: PR22NOV22
+
+Signature: __________________________
+
+Date: ______________________________
+
+INDEPENDENT VERIFICATION
+
+Organization: _______________________
+
+Authorized Representative: __________
+
+Verification Reference: PR22NOV22
+
+Signature: __________________________
+
+Date: ______________________________
+
+---
+
+ETPC – BITCOIN INFRASTRUCTURE
+
+Document Classification: Proof of Reserves Supporting Evidence
+
+Status: PENDING INDIVIDUAL OWNERSHIP VERIFICATION
