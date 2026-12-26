@@ -1,0 +1,244 @@
+ETPC Multi-Asset Asset Registry
+Asset
+Reserve Ratio
+Net Account Balances
+DOGE
+100.29%
+15,671,674,300.77
+ZEC
+103.14%
+1,084,876.974
+TRX
+100.01%
+2,338,514,166.677
+LINK
+100.32%
+53,707,140.944
+NEAR
+100.18%
+141,091,249.214
+PAXG
+100.03%
+102,056.35
+SUI
+100.21%
+488,447,858.921
+UNI
+100.01%
+65,667,506.486
+PEPE
+100.59%
+79,492,318,565,015.00
+HYPE
+100.02%
+3,715,810.27
+from decimal import Decimal
+from datetime import datetime, timezone
+import json
+import hashlib
+
+PROJECT = {
+    "name": "ETPC",
+    "module": "Multi-Asset Proof of Reserves",
+    "version": "2.0.0",
+    "network": "Multi-Chain",
+    "standard": "Asset Reserve Verification",
+    "account_id": "1074549024",
+    "status": "DATA_IMPORTED
+
+ASSETS = {
+    "DOGE": {
+        "reserve_ratio": "100.29",
+        "net_account_balances": "15671674300.77",
+        "onchain_wallet_balance": "15717444964.628",
+        "wallet_breakdown": [
+            "15701929828.518",
+            "15515136.11
+    },
+    "ZEC": {
+        "reserve_ratio": "103.14",
+        "net_account_balances": "1084876.974",
+        "onchain_wallet_balance": "1118967.341",
+        "wallet_breakdown": [
+            "1118967.341",
+            None
+    },
+    "TRX": {
+        "reserve_ratio": "100.01",
+        "net_account_balances": "2338514166.677",
+        "onchain_wallet_balance": "2338748031.39",
+        "wallet_breakdown": [
+            "2335736929.395",
+            "3011101.995"
+    },
+    "LINK": {
+        "reserve_ratio": "100.32",
+        "net_account_balances": "53707140.944",
+        "onchain_wallet_balance": "53878554.622",
+        "wallet_breakdown": [
+            "53783327.305",
+            "95227.317"
+    },
+    "NEAR": {
+        "reserve_ratio": "100.18",
+        "net_account_balances": "141091249.214",
+        "onchain_wallet_balance": "141340183.921",
+        "wallet_breakdown": [
+            "138883544.342",
+            "2456639.579"
+    },
+    "PAXG": {
+        "reserve_ratio": "100.03",
+        "net_account_balances": "102056.35",
+        "onchain_wallet_balance": "102085.854",
+        "wallet_breakdown": [
+            "100717.269",
+            "1368.585"
+    },
+    "SUI": {
+        "reserve_ratio": "100.21",
+        "net_account_balances": "488447858.921",
+        "onchain_wallet_balance": "489490130.885",
+        "wallet_breakdown": [
+            "488228537.15",
+            "1261593.735"
+    },
+    "UNI": {
+        "reserve_ratio": "100.01",
+        "net_account_balances": "65667506.486",
+        "onchain_wallet_balance": "65674074.982",
+        "wallet_breakdown": [
+            "64209068.139",
+            "1465006.843"
+    },
+    "PEPE": {
+        "reserve_ratio": "100.59",
+        "net_account_balances": "79492318565015.00",
+        "onchain_wallet_balance": "79963136830709.86",
+        "wallet_breakdown": [
+            "79907076206719.53",
+            "56060623990.332"
+    },
+    "HYPE": {
+        "reserve_ratio": "100.02",
+        "net_account_balances": "3715810.27",
+        "onchain_wallet_balance": "3716399.45",
+        "wallet_breakdown": [
+            "3716399.41",
+            "0.04"
+
+def verify_asset(symbol, data):
+
+    account = Decimal(data["net_account_balances"])
+    onchain = Decimal(data["onchain_wallet_balance"])
+
+    reported_ratio = Decimal(data["reserve_ratio"])
+
+    breakdown = data["wallet_breakdown"]
+
+    result = {
+        "asset": symbol,
+        "reported_reserve_ratio": str(reported_ratio),
+        "calculated_reserve_ratio": None,
+        "wallet_breakdown_total": None,
+        "wallet_difference": None,
+        "reserve_difference": str(onchain - account),
+        "breakdown_status": "INCOMPLETE",
+        "verification_status": "PENDING"
+    }
+    if account > 0:
+        calculated_ratio = (onchain / account) * Decimal("100")
+
+        result["calculated_reserve_ratio"] = str(
+            calculated_ratio.quantize(Decimal("0.01"))
+        
+    if all(value is not None for value in breakdown):
+
+        breakdown_total = sum(
+            Decimal(value) for value in breakdown
+
+        difference = onchain - breakdown_total
+
+        result["wallet_breakdown_total"] = str(breakdown_total)
+        result["wallet_difference"] = str(difference)
+
+        result["breakdown_status"] = (
+            "MATCHED" if difference == 0 else "MISMATCH"
+        
+        result["verification_status"] = (
+            "BALANCED"
+            if difference == 0
+            else "REVIEW_REQUIRED"
+        
+    return result
+
+def generate_registry():
+
+    report = {
+        "project": PROJECT,
+        "record_type": "MULTI_ASSET_RESERVE",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "assets": {},
+    
+    for symbol, data in ASSETS.items():
+
+        report["assets"][symbol] = {
+            **data,
+            "verification": verify_asset(symbol, data)
+        
+    canonical = json.dumps(
+        report,
+        sort_keys=True,
+        separators=(",", ":")
+    
+    report["record_hash"] = hashlib.sha256(
+        canonical.encode("utf-8")
+    ).hexdigest()
+
+    return report
+
+if __name__ == "__main__":
+
+    registry = generate_registry()
+
+    with open(
+        "ETPC_Multi_Asset_Registry.json",
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        json.dump(
+            registry,
+            file,
+            indent=4,
+            ensure_ascii=False
+        
+    print("ETPC Multi-Asset Registry Generated")
+
+    for symbol, data in registry["assets"].items():
+
+        verification = data["verification"]
+
+        print(
+            symbol,
+            verification["verification_status"],
+            verification["breakdown_status"]
+reserve_ratio
+อัตราส่วนสินทรัพย์สำรอง
+net_account_balances
+ยอดบัญชีสุทธิ
+onchain_wallet_balance
+ยอดสินทรัพย์บน Blockchain
+wallet_breakdown
+รายละเอียดการแบ่งยอด Wallet
+calculated_reserve_ratio
+คำนวณอัตราส่วนใหม่
+reserve_difference
+ส่วนต่างระหว่างยอด On-chain กับยอดบัญชี
+breakdown_status
+ตรวจสอบยอดรวม Wallet
+record_hash
+SHA-256 สำหรับตรวจสอบความสมบูรณ์ของไฟล์
+
+
+        
