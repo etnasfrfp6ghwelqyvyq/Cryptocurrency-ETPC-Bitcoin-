@@ -69,7 +69,7 @@ Data Classification	External Reference Record
 
 ---
 
-## 1. Project Information
+## Project Information
 
 | Parameter | Value |
 |---|---|
@@ -98,7 +98,7 @@ Data Classification	External Reference Record
 | Access Mode | Read-only |
 | License | MIT (proposed) |
 
-## 2. Project Objectives
+## Project Objectives
 
 ETPC-Bitcoin-Mempool is a Python-based Bitcoin data management and reserve verification project.
 
@@ -118,7 +118,7 @@ The system is designed to:
 
 The project uses Bitcoin.com Explorer as its primary blockchain data reference and Mempool.space as a supplementary data provider.
 
-## 3. Bitcoin Network Configuration
+## Bitcoin Network Configuration
 
 ```yaml
 bitcoin:
@@ -154,7 +154,7 @@ bitcoin:
     transaction_broadcast: disabled
 ```
 
-## 4. API Provider Configuration
+## API Provider Configuration
 
 ### Primary Provider: Bitcoin.com
 
@@ -200,7 +200,7 @@ MEMPOOL_API = {
 }
 ```
 
-## 5. Asset Reserve Registry
+## Asset Reserve Registry
 
 ### Binance Reference Record
 
@@ -257,7 +257,7 @@ MEMPOOL_API = {
 | Confirmation | Not established |
 | Ownership | Not established |
 
-## 6. Python Core Configuration
+## Python Core Configuration
 
 Install dependencies:
 
@@ -303,7 +303,7 @@ class Settings(BaseSettings):
 settings = Settings()
 ```
 
-## 7. Bitcoin API Provider
+## Bitcoin API Provider
 
 Create `providers.py`:
 
@@ -388,7 +388,7 @@ class BitcoinProvider:
         )
 ```
 
-## 8. Asset Reserve Calculation Engine
+## Asset Reserve Calculation Engine
 
 Create `reserve.py`:
 
@@ -458,7 +458,7 @@ def reserve_report(balance):
     }
 ```
 
-## 9. FastAPI Application
+## FastAPI Application
 
 Create `main.py`:
 
@@ -587,7 +587,7 @@ http://127.0.0.1:8000/docs
 http://127.0.0.1:8000/redoc
 ```
 
-## 10. API Endpoint Registry
+## API Endpoint Registry
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -599,7 +599,7 @@ http://127.0.0.1:8000/redoc
 | GET | /api/v1/bitcoin/height | Current block height |
 | GET | /api/v1/reserve/report | Reserve calculation |
 
-## 11. Data Verification Parameters
+## Data Verification Parameters
 
 ```yaml
 verification:
@@ -634,7 +634,7 @@ verification:
     unverified: UNVERIFIED
 ```
 
-## 12. Repository Structure
+## Repository Structure
 
 ```text
 ETPC-Bitcoin-Mempool/
@@ -690,7 +690,7 @@ ETPC-Bitcoin-Mempool/
     └── VERIFICATION.md
 ```
 
-## 13. Environment Variables
+## Environment Variables
 
 Create `.env.example`:
 
@@ -717,7 +717,7 @@ ENABLE_TRANSACTION_SIGNING=false
 ENABLE_BROADCAST=false
 ```
 
-## 14. Security Policy
+## Security Policy
 
 - Never store private keys in the project.
 - Never store wallet seed phrases.
@@ -730,7 +730,7 @@ ENABLE_BROADCAST=false
 - Do not treat exchange balances as independently verified assets.
 - Do not broadcast transactions without a separately authorized transaction workflow.
 
-## 15. Reserve Record Status
+## Reserve Record Status
 
 | Status | Meaning |
 |---|---|
@@ -753,7 +753,7 @@ onchain_verification: PENDING
 proof_of_reserves: NOT_VERIFIED
 ```
 
-## 16. Development Roadmap
+## Development Roadmap
 
 | Version | Development |
 |---|---|
@@ -767,7 +767,7 @@ proof_of_reserves: NOT_VERIFIED
 | 1.2.0 | Multi-provider API integration |
 | 2.0.0 | Production infrastructure |
 
-## 17. Disclaimer
+## Disclaimer
 
 ETPC-Bitcoin-Mempool is an independent software project for Bitcoin blockchain data retrieval, asset record management and reserve verification.
 
@@ -803,8 +803,7 @@ External reserve records are not proof of ownership, solvency or Proof of Reserv
 มี 3 เรื่องที่ควรแยกให้ชัดเจน:
 1. 21,000,000 BTC คือเพดานอุปทานตามกติกา Bitcoin ไม่ใช่ 21 ล้าน USD
 2. 582,485.92939085 BTC เป็นข้อมูลสำรองที่นำเข้าจากรายการ Binance ที่คุณให้มา ยังไม่มีหลักฐานยืนยันยอดบน Blockchain
-3. การใช้ Bitcoin.com Explorer ไม่ได้ทำให้ ETPC เป็นโครงการภายใต้การเป็นเจ้าของของ Bitcoin.com แต่เป็นการใช้บริการ Explorer ของผู้ให้บริการภายนอก
-ข้อเสนอแนะสำหรับ ETPC Version 1.1: ควรเพิ่มระบบ Reserve Verification Engine เพื่อให้ทุกยอดสินทรัพย์มีแหล่งที่มา วันที่บันทึก TXID, Address, จำนวน Confirmation และหลักฐานการตรวจสอบแยกจากยอดที่รายงานโดยองค์กร
+3. การใช้ Bitcoin.com Explorer ไม่ได้ทำให้ ETPC เป็นโครงการภายใต้การเป็นเจ้าของของ Bitcoin.com แต่เป็นการใช้บริการ Explorer ของผู้ให้บริกาภายนอก ข้อเสนอแนะสำหรับ ETPC Version 1.1: ควรเพิ่มระบบ Reserve Verification Engine เพื่อให้ทุกยอดสินทรัพย์มีแหล่งที่มา วันที่บันทึก TXID, Address, จำนวน Confirmation และหลักฐานการตรวจสอบแยกจากยอดที่รายงานโดยองค์กร
 
 ),
    Project Tags Repository ETPC-Bitcoin-Mempool
