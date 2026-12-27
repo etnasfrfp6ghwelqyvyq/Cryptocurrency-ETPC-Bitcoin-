@@ -810,7 +810,7 @@ External reserve records are not proof of ownership, solvency or Proof of Reserv
    Project Tags Repository ETPC-Bitcoin-Mempool
 
   project_tags:
-  - ETPC
+  - ETPC 
   - ETPC-Bitcoin-Mempool
   - PR22NOV22
   - Bitcoin
@@ -840,7 +840,6 @@ External reserve records are not proof of ownership, solvency or Proof of Reserv
   - Satoshi
   - Audit-Log
   - Read-Only
-
  ),
     Provider Tags
 Provider	Tag	หน้าที่
