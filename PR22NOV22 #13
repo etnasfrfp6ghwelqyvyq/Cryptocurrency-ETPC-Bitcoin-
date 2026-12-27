@@ -1,0 +1,400 @@
+ETPC Asset Registry – ชุดข้อมูลใหม่
+Symbol	Reported Ratio	Source Amount	Total Amount	Recorded Amount	Difference
+FTT	100.52%	31,948,463.807	32,113,858.963	32,113,856.453	2.510
+ALLO	102.13%	50,066,670.338	51,132,387.792	51,132,387.792	0
+RLC	100.01%	18,145,385.689	18,147,255.048	18,147,255.048	0
+AVA	101.44%	23,351,260.326	23,686,438.037	23,686,438.037	0
+OPEN	101.16%	71,671,059.639	72,501,284.496	72,501,284.496	0
+ARPA	100.55%	701,252,880.616	705,120,169.043	705,120,169.043	0
+SNX	100.01%	37,680,910.303	37,684,680.512	37,684,680.512	0
+NMR	100.01%	724,553.087	724,628.671	724,628.671	0
+G	100.27%	1,835,627,000.729	1,840,590,008.939	1,840,590,008.939	0
+API3	100.41%	29,051,996.661	29,172,026.332	29,172,026.332	0
+หมายเหตุ: Difference คำนวณจาก Total Amount - Recorded Amount ส่วนอัตราส่วนคำนวณจาก Total Amount / Source Amount × 100 ตัวเลขเป็นข้อมูลที่ได้รับจากผู้ใช้ ไม่ใช่ยอดที่ตรวจสอบยืนยันบน Blockchain แล้ว
+2. Python Source Code
+ไฟล์หลัก: etpc_asset_reserve_v1_2_2.py
+
+โค้ดนี้ใช้ Decimal เพื่อรักษาความแม่นยำของตัวเลข ไม่ใช้ float ในการคำนวณยอดสินทรัพย์
+
+from decimal import Decimal, InvalidOperation
+from datetime import datetime, timezone
+from pathlib import Path
+import hashlib
+import json
+
+# ==========================================================
+# ETPC DIGITAL ASSET RESERVE
+# Version: 1.2.2
+# Extension: #7
+# Module: Asset Registry
+# ==========================================================
+
+ETPC_CONFIG = {
+    "project_name": "ETPC Digital Asset Reserve",
+    "project_id": "ETPC-DAR",
+    "version": "1.2.2",
+    "extension": 7,
+    "module": "ASSET_RESERVE_REGISTRY",
+    "network": "MULTI_CHAIN",
+    "environment": "MAINNET_REFERENCE",
+    "operation_mode": "READ_ONLY",
+    "data_classification": "USER_PROVIDED_RESERVE_DATA",
+    "private_keys_required": False,
+    "transaction_authorization": False,
+    "transfer_enabled": False,
+    "withdrawal_enabled": False,
+    "onchain_verification": False,
+    "currency_unit": "TOKEN_NATIVE_UNIT",
+    "decimal_precision": 18
+),
+   REGISTRY_PARAMETERS = {
+    "asset_id_prefix": "ETPC-ASSET",
+    "tag_prefix": "ETPC",
+    "record_id_prefix": "ETPC-RESERVE",
+    "hash_algorithm": "SHA-256",
+    "ratio_formula": "(total_amount / source_amount) * 100",
+    "difference_formula": "total_amount - recorded_amount",
+    "rounding": "ROUND_HALF_UP",
+    "ratio_decimal_places": 2,
+    "amount_decimal_places": 3,
+    "negative_balance_allowed": False,
+    "over_allocation_allowed": False,
+    "automatic_transfer": False,
+    "automatic_reconciliation": False
+
+# ==========================================================
+# RAW ASSET DATA
+# Fields:
+# symbol, reported_ratio, source_amount,
+# total_amount, recorded_amount
+# ==========================================================
+
+RAW_ASSETS = [
+    ) 
+        "symbol": "FTT",
+        "reported_ratio": "100.52",
+        "source_amount": "31948463.807",
+        "total_amount": "32113858.963",
+        "recorded_amount": "32113856.453"
+    },
+        "symbol": "ALLO",
+        "reported_ratio": "102.13",
+        "source_amount": "50066670.338",
+        "total_amount": "51132387.792",
+        "recorded_amount": "51132387.792"
+    },
+        "symbol": "RLC",
+        "reported_ratio": "100.01",
+        "source_amount": "18145385.689",
+        "total_amount": "18147255.048",
+        "recorded_amount": "18147255.048"
+    },
+        "symbol": "AVA",
+        "reported_ratio": "101.44",
+        "source_amount": "23351260.326",
+        "total_amount": "23686438.037",
+        "recorded_amount": "23686438.037"
+    },
+        "symbol": "OPEN",
+        "reported_ratio": "101.16",
+        "source_amount": "71671059.639",
+        "total_amount": "72501284.496",
+        "recorded_amount": "72501284.496"
+    },
+        "symbol": "ARPA",
+        "reported_ratio": "100.55",
+        "source_amount": "701252880.616",
+        "total_amount": "705120169.043",
+        "recorded_amount": "705120169.043"
+    },
+        "symbol": "SNX",
+        "reported_ratio": "100.01",
+        "source_amount": "37680910.303",
+        "total_amount": "37684680.512",
+        "recorded_amount": "37684680.512"
+    },
+        "symbol": "NMR",
+        "reported_ratio": "100.01",
+        "source_amount": "724553.087",
+        "total_amount": "724628.671",
+        "recorded_amount": "724628.671"
+    },
+        "symbol": "G",
+        "reported_ratio": "100.27",
+        "source_amount": "1835627000.729",
+        "total_amount": "1840590008.939",
+        "recorded_amount": "1840590008.939"
+    },
+        "symbol": "API3",
+        "reported_ratio": "100.41",
+        "source_amount": "29051996.661",
+        "total_amount": "29172026.332",
+        "recorded_amount": "29172026.332"
+
+# ==========================================================
+# VALIDATION ENGINE
+# ==========================================================
+
+def to_decimal(value):
+    try:
+        result = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        raise ValueError(f"Invalid decimal value: {value}")
+
+    if not result.is_finite():
+        raise ValueError(f"Non-finite decimal value: {value}")
+
+    return result
+
+def decimal_string(value):
+    return format(value, "f")
+
+def calculate_hash(record):
+    payload = json.dumps(
+        record,
+        sort_keys=True,
+        ensure_ascii=False,
+        separators=(",", ":")
+  ),
+    return hashlib.sha256(
+        payload.encode("utf-8")
+    ).hexdigest()
+
+# ==========================================================
+# ASSET RECORD BUILDER
+# ==========================================================
+
+def build_asset_record(asset, index):
+
+    symbol = asset["symbol"].upper()
+
+    if not symbol.isalnum():
+        raise ValueError(f"Invalid asset symbol: {symbol}")
+
+    source = to_decimal(asset["source_amount"])
+    total = to_decimal(asset["total_amount"])
+    recorded = to_decimal(asset["recorded_amount"])
+    reported_ratio = to_decimal(asset["reported_ratio"])
+
+    if source <= 0:
+        raise ValueError(f"{symbol}: source amount must be positive")
+
+    if total < 0 or recorded < 0:
+        raise ValueError(f"{symbol}: negative amount not allowed")
+
+    if recorded > total:
+        raise ValueError(
+            f"{symbol}: recorded amount exceeds total amount"
+  ),
+    calculated_ratio = (total / source) * Decimal("100")
+    difference = total - recorded
+
+    ratio_match = (
+        calculated_ratio.quantize(Decimal("0.01"))
+        == reported_ratio.quantize(Decimal("0.01"))
+  ),
+    balance_match = difference == Decimal("0")
+
+    status = (
+        "FULLY_RECONCILED"
+        if balance_match and ratio_match
+        else "PENDING_RECONCILIATION"
+  ),
+    record = {
+        "asset_id": f"ETPC-ASSET-{index:04d}",
+        "tag": f"ETPC-{symbol}-001",
+        "record_id": f"ETPC-RESERVE-{symbol}-001",
+
+        "asset": {
+            "symbol": symbol,
+            "network": "UNSPECIFIED",
+            "standard": "UNVERIFIED",
+            "contract_address": None,
+            "decimals": None
+      ),
+        "reserve": {
+            "reported_ratio": decimal_string(reported_ratio),
+            "calculated_ratio": decimal_string(
+                calculated_ratio.quantize(Decimal("0.01"))
+            ),
+            "source_amount": decimal_string(source),
+            "total_amount": decimal_string(total),
+            "recorded_amount": decimal_string(recorded),
+            "difference": decimal_string(difference)
+      ),
+        "validation": {
+            "ratio_match": ratio_match,
+            "balance_match": balance_match,
+            "negative_balance": False,
+            "over_allocation": False,
+            "validation_status": status
+      ),
+        "ownership": {
+            "owner_reference": "USER_DECLARED",
+            "ownership_verified": False,
+            "custodian": None
+      ),
+        "blockchain": {
+            "network": "NOT_SPECIFIED",
+            "transaction_hash": None,
+            "block_number": None,
+            "verification_status": "NOT_VERIFIED"
+      ),
+        "transaction_control": {
+            "read_only": True,
+            "transfer_enabled": False,
+            "withdrawal_enabled": False,
+            "private_key_required": False,
+            "signing_enabled": False
+      ),
+        "metadata": {
+            "project_version": ETPC_CONFIG["version"],
+            "extension": ETPC_CONFIG["extension"],
+            "created_at": datetime.now(
+                timezone.utc
+            ).isoformat(),
+            "data_source": "USER_PROVIDED",
+            "record_status": status
+  ),
+    record["record_hash"] = calculate_hash(record)
+
+    return record
+
+# ==========================================================
+# REGISTRY EXECUTION
+# ==========================================================
+
+def build_registry():
+
+    records = []
+    errors = []
+
+    for index, asset in enumerate(RAW_ASSETS, start=1):
+
+        try:
+            record = build_asset_record(asset, index)
+            records.append(record)
+
+        except (ValueError, KeyError) as error:
+            errors.append(str(error))
+
+    return {
+        "project": ETPC_CONFIG,
+        "parameters": REGISTRY_PARAMETERS,
+
+        "registry_metadata": {
+            "extension": 7,
+            "asset_count": len(records),
+            "error_count": len(errors),
+            "generated_at": datetime.now(
+                timezone.utc
+            ).isoformat()
+      ),
+        "assets": records,
+        "errors": errors
+    
+# ==========================================================
+# JSON EXPORT
+# ==========================================================
+
+def export_registry():
+
+    registry = build_registry()
+
+    output = Path("ETPC_Asset_Reserve_V1_2_2_EXT7.json")
+
+    output.write_text(
+        json.dumps(
+            registry,
+            indent=4,
+            ensure_ascii=False
+        ),
+        encoding="utf-8"
+  ),
+    print("ETPC REGISTRY CREATED")
+    print("Version:", ETPC_CONFIG["version"])
+    print("Extension:", ETPC_CONFIG["extension"])
+    print("Assets:", len(registry["assets"]))
+    print("Errors:", len(registry["errors"]))
+    print("Output:", output)
+
+    return registry
+
+# ==========================================================
+# MAIN
+# ==========================================================
+
+if __name__ == "__main__":
+    export_registry()
+
+พารามิเตอร์ของระบบ
+Parameter	Description	Value
+PROJECT_VERSION	เวอร์ชันโครงการ	1.2.2
+EXTENSION	ลำดับชุดข้อมูล	#7
+MODULE	โมดูลหลัก	ASSET_RESERVE_REGISTRY
+DATA_TYPE	ประเภทข้อมูล	DIGITAL_ASSET
+NETWORK	เครือข่าย	MULTI_CHAIN
+ENVIRONMENT	สภาพแวดล้อม	MAINNET_REFERENCE
+OPERATION_MODE	รูปแบบการทำงาน	READ_ONLY
+HASH_ALGORITHM	ตรวจสอบความถูกต้อง	SHA-256
+PRECISION	ความละเอียดทศนิยม	18
+RATIO_VALIDATION	ตรวจสอบอัตราสำรอง	ENABLED
+BALANCE_VALIDATION	ตรวจสอบยอดบันทึก	ENABLED
+BLOCKCHAIN_VERIFICATION	ยืนยันบนเครือข่าย	PENDING
+PRIVATE_KEY	การใช้ Private Key	DISABLED
+TRANSFER	การโอนสินทรัพย์	DISABLED
+WITHDRAWAL	การถอนสินทรัพย์	DISABLED
+
+โครงสร้างไฟล์โครงการ
+ETPC/
+│
+├── README.md
+├── requirements.txt
+│
+├── config/
+│   └── reserve_config.json
+│
+├── database/
+│   └── ETPC_Asset_Reserve_V1_2_2_EXT7.json
+│
+├── modules/
+│   ├── asset_registry.py
+│   ├── balance_validator.py
+│   ├── reserve_calculator.py
+│   ├── reconciliation.py
+│   └── integrity.py
+│
+├── reports/
+│   ├── reserve_snapshot.json
+│   └── validation_report.json
+│
+└── etpc_asset_reserve_v1_2_2.py
+
+วิธีติดตั้งและเรียกใช้งาน
+
+requirements.txt
+# Python 3.10+
+# Core modules use Python Standard Library
+
+คำสั่งเริ่มต้น:
+python etpc_asset_reserve_v1_2_2.py
+
+ระบบจะสร้างไฟล์:
+ETPC_Asset_Reserve_V1_2_2_EXT7.json
+
+ข้อกำหนดเพิ่มเติม: หากนำไปต่อกับฐานข้อมูล ETPC เดิม ให้เพิ่มรายการใหม่ผ่าน RAW_ASSETS.extend() โดยไม่เขียนทับสินทรัพย์จาก Extension ก่อนหน้า และควรใช้ ROUND_HALF_UP อย่างชัดเจนในขั้นตอนปัดเศษตัวเลข
+สถานะการตรวจสอบ
+รายการ	ผลการออกแบบ
+จำนวนสินทรัพย์ใหม่	10
+Asset ID	สร้างอัตโนมัติ
+Record ID	สร้างแยกตาม Token
+ETPC Tag	สร้างอัตโนมัติ
+Decimal Validation	รองรับ
+Ratio Validation	รองรับ
+Balance Reconciliation	รองรับ
+SHA-256 Integrity	รองรับ
+JSON Export	รองรับ
+Blockchain Verification	ยังไม่ดำเนินการ
+ข้อสำคัญ: FTT มีส่วนต่าง 2.510 หน่วย จึงถูกจัดเป็น PENDING_RECONCILIATION ส่วนรายการอื่นมีส่วนต่างเป็นศูนย์ ทั้งนี้สถานะดังกล่าวเป็นผลตรวจสอบภายในจากข้อมูลที่ป้อน ไม่ใช่หลักฐานยืนยันกรรมสิทธิ์หรือยอดเงินจริงบน Blockchain
+
+ชุดนี้เป็นส่วนขยายของ ETPC Version 1.2.2 โดยคงหลักการบันทึกสินทรัพย์แบบ Read-only และไม่สั่งโอนหรือถอนสินทรัพย์โดยอัตโนมัติ
