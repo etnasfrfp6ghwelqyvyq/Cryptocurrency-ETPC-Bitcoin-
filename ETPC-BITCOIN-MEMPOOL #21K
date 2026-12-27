@@ -1,0 +1,832 @@
+(requirements.txt,requirements.txt, .env, config/*.yaml)
+
+ ),requirements.txt"
+ 
+     fastapi>=0.115.0
+uvicorn>=0.30.0
+httpx>=0.27.0
+pydantic>=2.8.0
+pyyaml>=6.0.1
+pytest>=8.2.0
+     
+ ),.env"
+
+  ETPC_PROJECT_NAME=ETPC-BITCOIN-MEMPOOL
+ETPC_PROJECT_ID=PR22NOV22
+ETPC_VERSION=1.1.0
+ETPC_NETWORK=bitcoin-mainnet
+ETPC_MEMPOOL_API=https://mempool.space/api
+ETPC_DB_PATH=data/etpc_input.db
+ETPC_AUDIT_LOG_PATH=logs/audit.log
+ETPC_READ_ONLY=true
+
+),config/network.yaml"
+
+name: Bitcoin
+network: mainnet
+chain_id: bitcoin-mainnet
+protocol: Bitcoin P2P
+consensus: Proof of Work
+decimals: 8
+unit: BTC
+smallest_unit: satoshi
+
+ ),config/provider.yaml
+
+provider: MEMPOOL_SPACE
+base_url: https://mempool.space/api
+timeout_seconds: 15
+read_only: true
+private_key_access: false
+wallet_signing: false
+transaction_broadcast: false
+automatic_transfer: false
+
+   ),Checksum (app/validation.py)
+
+   from decimal import Decimal
+import hashlib
+import re
+
+BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+BECH32_CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+BECH32_CONST = 1
+BECH32M_CONST = 0x2BC830A3
+
+def validate_txid(txid: str) -> bool:
+    return bool(re.fullmatch(r"[a-fA-F0-9]{64}", txid))
+
+def validate_block_hash(block_hash: str) -> bool:
+    return bool(re.fullmatch(r"0{8,}[a-fA-F0-9]+", block_hash) and len(block_hash) == 64)
+
+def _base58check_valid(address: str) -> bool:
+    num = 0
+    for char in address:
+        index = BASE58_ALPHABET.find(char)
+        if index == -1:
+            return False
+        num = num * 58 + index
+
+    raw = num.to_bytes((num.bit_length() + 7) // 8, "big") if num else b""
+    leading_zeros = len(address) - len(address.lstrip("1"))
+    full = (b"\x00" * leading_zeros) + raw
+    if len(full) != 25:
+        return False
+
+    payload, checksum = full[:-4], full[-4:]
+    expected = hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
+    return checksum == expected and payload[0] in (0x00, 0x05)
+
+def _bech32_polymod(values: list[int]) -> int:
+    generator = [0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3]
+    chk = 1
+    for value in values:
+        top = chk >> 25
+        chk = ((chk & 0x1FFFFFF) << 5) ^ value
+        for i in range(5):
+            chk ^= generator[i] if ((top >> i) & 1) else 0
+    return chk
+
+def _bech32_valid(address: str) -> bool:
+    if address != address.lower() and address != address.upper():
+        return False
+    addr = address.lower()
+    if not addr.startswith("bc1") or not (14 <= len(addr) <= 74):
+        return False
+    data_part = addr[3:]
+    if any(ch not in BECH32_CHARSET for ch in data_part):
+        return False
+    values = [BECH32_CHARSET.find(ch) for ch in data_part]
+    hrp_expand = [ord("b") >> 5, ord("c") >> 5, 0, ord("b") & 31, ord("c") & 31]
+    polymod = _bech32_polymod(hrp_expand + values)
+    witness_version = values[0]
+    if witness_version == 0:
+        return polymod == BECH32_CONST
+    if 1 <= witness_version <= 16:
+        return polymod == BECH32M_CONST
+    return False
+
+def validate_btc_address(address: str) -> bool:
+    return _base58check_valid(address) or _bech32_valid(address)
+
+def btc_to_satoshi(amount: Decimal) -> int:
+    satoshi = amount * Decimal("100000000")
+    if satoshi <= 0 or satoshi != satoshi.to_integral_value():
+        raise ValueError("BTC amount must be positive and have at most 8 decimal places")
+    return int(satoshi)
+
+     ),verification_status ออกจาก Request Body (app/models.py)
+
+from decimal import Decimal
+from typing import Literal, Optional
+from pydantic import BaseModel, ConfigDict, Field
+
+class ETPCInputRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    input_id: str = Field(min_length=3, max_length=64)
+    input_tag: str = Field(default="ETPC_INPUT", max_length=64)
+    network: Literal["bitcoin-mainnet"] = "bitcoin-mainnet"
+    asset: Literal["BTC"] = "BTC"
+    txid: str
+    block_height: int = Field(ge=0)
+    block_hash: Optional[str] = None
+    destination: str
+    amount_btc: Decimal = Field(gt=Decimal("0"))
+    input_type: Literal["COINBASE", "STANDARD", "UNKNOWN"] = "UNKNOWN"
+    source_type: str = Field(default="USER_PROVIDED_REFERENCE", max_length=64)
+
+ ),Audit app/database.py (app/database.py และ app/audit.py)
+
+     from pathlib import Path
+import os
+import sqlite3
+
+DB_PATH = os.getenv("ETPC_DB_PATH", "data/etpc_input.db")
+
+def get_connection() -> sqlite3.Connection:
+    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def init_database() -> None:
+    with get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS etpc_inputs (
+                input_id TEXT PRIMARY KEY,
+                input_tag TEXT NOT NULL,
+                network TEXT NOT NULL,
+                asset TEXT NOT NULL,
+                txid TEXT NOT NULL,
+                block_height INTEGER NOT NULL,
+                block_hash TEXT,
+                destination TEXT NOT NULL,
+                amount_btc TEXT NOT NULL,
+                amount_satoshi INTEGER NOT NULL,
+                input_type TEXT NOT NULL,
+                source_type TEXT NOT NULL,
+                verification_status TEXT NOT NULL,
+                blockchain_verified INTEGER NOT NULL DEFAULT 0,
+                ownership_verified INTEGER NOT NULL DEFAULT 0,
+                signature_status TEXT NOT NULL DEFAULT 'NOT_PROVIDED',
+                proof_of_reserves TEXT NOT NULL DEFAULT 'NOT_ESTABLISHED',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                raw_data TEXT NOT NULL  """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS audit_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                input_id TEXT,
+                stage TEXT NOT NULL,
+                event TEXT NOT NULL,
+                details_json TEXT NOT NULL,
+                created_at TEXT NOT NULL """)
+
+  ),app/audit.py          
+
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Optional
+import json
+import os
+from app.database import get_connection
+
+AUDIT_LOG_PATH = os.getenv("ETPC_AUDIT_LOG_PATH", "logs/audit.log")
+
+def record_audit(
+    stage: str,
+    event: str,
+    details: dict[str, Any],
+    input_id: Optional[str] = None,
+) -> None:
+    timestamp = datetime.now(timezone.utc).isoformat()
+    payload = json.dumps(details, ensure_ascii=False)
+
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO audit_logs (input_id, stage, event, details_json, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (input_id, stage, event, payload, timestamp),
+        ),
+    Path(AUDIT_LOG_PATH).parent.mkdir(parents=True, exist_ok=True)
+    line = json.dumps(
+        {
+            "timestamp": timestamp,
+            "input_id": input_id,
+            "stage": stage,
+            "event": event,
+            "details": details,
+        },
+        ensure_ascii=False,
+    ),
+    with open(AUDIT_LOG_PATH, "a", encoding="utf-8") as handle:
+
+        handle.write(line + "\n")
+
+),Mempool API (app/blockchain.py)
+
+   import os
+from typing import Any, Optional
+import httpx
+from app.validation import validate_txid
+
+MEMPOOL_API = os.getenv("ETPC_MEMPOOL_API", "https://mempool.space/api").rstrip("/")
+
+async def verify_transaction_on_mempool(
+    txid: str,
+    expected_block_height: Optional[int] = None,
+    expected_block_hash: Optional[str] = None,
+    expected_destination: Optional[str] = None,
+    expected_satoshi: Optional[int] = None,
+    expect_coinbase: bool = False,
+) -> dict[str, Any]:
+    if not validate_txid(txid):
+        raise ValueError("Invalid transaction ID")
+
+    url = f"{MEMPOOL_API}/tx/{txid}"
+    async with httpx.AsyncClient(timeout=15) as client:
+        response = await client.get(url)
+        if response.status_code == 404:
+            return {"found": False, "matched": False, "status": "NOT_FOUND"}
+        response.raise_for_status()
+        data = response.json()
+
+    status = data.get("status", {})
+    vin = data.get("vin", [])
+    vout = data.get("vout", [])
+
+    is_coinbase = bool(vin and vin[0].get("is_coinbase") is True)
+    coinbase_match = (not expect_coinbase) or is_coinbase
+    height_match = (
+        expected_block_height is None
+        or status.get("block_height") == expected_block_height
+    ),
+    hash_match = (
+        expected_block_hash is None
+        or status.get("block_hash") == expected_block_hash
+    ),
+    output_match = (
+        expected_destination is None
+        or any(
+            out.get("scriptpubkey_address") == expected_destination
+            and (expected_satoshi is None or out.get("value") == expected_satoshi)
+            for out in vout
+        ),
+    confirmed = bool(status.get("confirmed", False))
+    matched = confirmed and coinbase_match and height_match and hash_match and output_match
+
+    return {
+        "found": True,
+        "confirmed": confirmed,
+        "is_coinbase": is_coinbase,
+        "coinbase_match": coinbase_match,
+        "height_match": height_match,
+        "hash_match": hash_match,
+        "output_match": output_match,
+        "matched": matched,
+        "block_height": status.get("block_height"),
+        "block_hash": status.get("block_hash"),
+        "ownership_verified": False,
+        "verification_source": "MEMPOOL_SPACE",
+    
+),FastAPI,lifespan,(app/main.py)
+
+   from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+import sqlite3
+from fastapi import FastAPI, HTTPException
+from app.audit import record_audit
+from app.blockchain import verify_transaction_on_mempool
+from app.database import get_connection, init_database
+from app.models import ETPCInputRequest
+from app.validation import (
+    btc_to_satoshi,
+    validate_block_hash,
+    validate_btc_address,
+    validate_txid,
+),
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_database()
+    yield
+
+app = FastAPI(
+    title="ETPC-BITCOIN-MEMPOOL",
+    version="1.1.0",
+    description="Read-only ETPC Bitcoin Input Registry & Verification API",
+    lifespan=lifespan,
+) 
+@app.post("/api/v1/input/register")
+def register_input(record: ETPCInputRequest):
+    if not validate_txid(record.txid):
+        raise HTTPException(status_code=400, detail="Invalid TXID")
+    if record.block_hash and not validate_block_hash(record.block_hash):
+        raise HTTPException(status_code=400, detail="Invalid block hash")
+    if not validate_btc_address(record.destination):
+        raise HTTPException(status_code=400, detail="Invalid Bitcoin address checksum")
+
+    satoshi = btc_to_satoshi(record.amount_btc)
+    now = datetime.now(timezone.utc).isoformat()
+
+    try:
+        with get_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO etpc_inputs (
+                    input_id, input_tag, network, asset, txid, block_height,
+                    block_hash, destination, amount_btc, amount_satoshi,
+                    input_type, source_type, verification_status,
+                    blockchain_verified, ownership_verified,
+                    signature_status, proof_of_reserves,
+                    created_at, updated_at, raw_data
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', 0, 0,
+                        'NOT_PROVIDED', 'NOT_ESTABLISHED', ?, ?, ?)
+                """,
+                (
+                    record.input_id,
+                    record.input_tag,
+                    record.network,
+                    record.asset,
+                    record.txid,
+                    record.block_height,
+                    record.block_hash,
+                    record.destination,
+                    str(record.amount_btc),
+                    satoshi,
+                    record.input_type,
+                    record.source_type,
+                    now,
+                    now,
+                    record.model_dump_json(),
+                ),
+            ),
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=409, detail="Input ID already exists")
+
+    record_audit(
+        stage="ETPC_INPUT",
+        event="REGISTERED_PENDING",
+        input_id=record.input_id,
+        details={"txid": record.txid, "amount_satoshi": satoshi},
+    ),
+    return {
+        "input_id": record.input_id,
+        "amount_btc": str(record.amount_btc),
+        "amount_satoshi": satoshi,
+        "verification_status": "PENDING",
+        "created_at": now,
+    }
+@app.post("/api/v1/input/{input_id}/verify")
+async def verify_registered_input(input_id: str):
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT * FROM etpc_inputs WHERE input_id = ?", (input_id,)
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Input not found")
+
+    try:
+        result = await verify_transaction_on_mempool(
+            txid=row["txid"],
+            expected_block_height=row["block_height"],
+            expected_block_hash=row["block_hash"],
+            expected_destination=row["destination"],
+            expected_satoshi=row["amount_satoshi"],
+            expect_coinbase=(row["input_type"] == "COINBASE"),
+        ),
+    except Exception:
+        raise HTTPException(status_code=502, detail="Blockchain provider request failed")
+
+    new_status = "CHAIN_MATCHED" if result["matched"] else "MISMATCH_OR_UNCONFIRMED"
+    now = datetime.now(timezone.utc).isoformat()
+    with get_connection() as conn:
+        conn.execute(
+            """
+            UPDATE etpc_inputs
+            SET verification_status = ?, blockchain_verified = ?, updated_at = ?
+            WHERE input_id = ?
+            """,
+            (new_status, int(result["matched"]), now, input_id),
+        ),
+    record_audit(
+        stage="ETPC_VALIDATION",
+        event=new_status,
+        input_id=input_id,
+        details=result,
+    ),
+    return {"input_id": input_id, "verification_status": new_status, **result}
+
+@app.get("/api/v1/register/summary")
+def asset_register_summary():
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT blockchain_verified, amount_satoshi FROM etpc_inputs"
+        ).fetchall()
+
+    verified_satoshi = sum(r["amount_satoshi"] for r in rows if r["blockchain_verified"] == 1)
+    pending_satoshi = sum(r["amount_satoshi"] for r in rows if r["blockchain_verified"] == 0)
+    return {
+        "chain_matched_satoshi": verified_satoshi,
+        "unverified_or_pending_satoshi": pending_satoshi,
+        "proof_of_reserves": "NOT_ESTABLISHED",
+
+ ),ETPC-BITCOIN-MEMPOOL/uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+),config/input.yaml
+
+etpc_input:
+  project: ETPC-BITCOIN-MEMPOOL
+  project_id: PR22NOV22
+  module: ETPC_INPUT
+  version: 1.1.0
+  mode: READ_ONLY
+
+  input:
+    input_id: ETPC-INPUT-000001
+    tag: ETPC_INPUT
+    type: HISTORICAL_TRANSACTION_REFERENCE
+    network: BITCOIN_MAINNET
+    chain_id: bitcoin-mainnet
+    protocol: Bitcoin P2P
+    consensus: Proof of Work
+
+    block:
+      height: 210000
+      hash: "000000000000048b95347e83192f69cf0366076336c639f9b7228e9ba171342e"
+      event: FIRST_BITCOIN_HALVING
+      subsidy_btc: "25.00000000"
+      subsidy_satoshi: 2500000000
+
+    transaction:
+      txid: "76a30f7eefb41cd01733b23218faea8a1a1a2f6bbf1a2c11e4bc77f62c8e7ce9"
+      input_type: COINBASE
+      input_classification: COINBASE_INPUT
+
+    destination:
+      address: "1NEU779yvLaFk39k4Q3QdLjwpWTdWCbzqL"
+      address_type: P2PKH
+      script_type: P2PKH
+      encoding: Base58Check
+      address_tag: ETPC_BTC_DESTINATION
+
+    amount:
+      value: "38.56295554"
+      unit: BTC
+      satoshi: 3856295554
+      decimals: 8
+
+  ownership_verification:
+    btc_address: "bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6"
+    address_type: Native SegWit
+    script_type: P2WPKH
+    encoding: Bech32
+    address_prefix: bc1q
+    signature_standard: BIP-322
+    verification_mode: MESSAGE_SIGNATURE
+    private_key_location: EXTERNAL_WALLET
+    transaction_required: false
+    network_fee_btc: "0"
+    signature_base64: null
+    signed_message: null
+
+  verification:
+    blockchain: CHAIN_MATCHED
+    destination_ownership: UNVERIFIED
+    segwit_signer_ownership: UNVERIFIED
+    signature: PENDING
+    proof_of_reserves: NOT_ESTABLISHED
+
+  permissions:
+    read_only: true
+    private_key_access: false
+    wallet_signing: false
+    transaction_broadcast: false
+    automatic_transfer: false
+
+),BIP-322 (app/signature_bip322.py)
+
+   from typing import Literal, Optional
+from pydantic import BaseModel, ConfigDict, Field
+from app.validation import validate_btc_address
+
+class BIP322ProofPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    input_id: str = Field(default="ETPC-INPUT-000001")
+    signer_address: str = Field(
+        default="bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6"
+    )
+    address_type: Literal["P2WPKH", "P2TR", "P2SH-P2WPKH", "P2PKH"] = "P2WPKH"
+    encoding: Literal["Bech32", "Bech32m", "Base58Check"] = "Bech32"
+    signature_standard: Literal["BIP-322"] = "BIP-322"
+    message: str = Field(min_length=8, max_length=1024)
+    signature_base64: Optional[str] = None
+
+
+def build_challenge_message(input_id: str, txid: str, signer_address: str) -> str:
+    return (
+        f"ETPC-BITCOIN-MEMPOOL|PR22NOV22|{input_id}|"
+        f"txid={txid}|signer={signer_address}"
+    ),
+def precheck_bip322_request(proof: BIP322ProofPayload) -> dict:
+    if not validate_btc_address(proof.signer_address):
+        raise ValueError("Invalid signer Bitcoin address checksum")
+
+    if proof.address_type == "P2WPKH" and not proof.signer_address.lower().startswith("bc1q"):
+        raise ValueError("P2WPKH Native SegWit address must start with bc1q")
+
+    if not proof.signature_base64:
+        return {
+            "ready_for_crypto_verify": False,
+            "signature_status": "PENDING",
+            "signer_ownership": "UNVERIFIED",
+            "network_fee_btc": "0",
+            "transaction_required": False,
+        },
+    return {
+        "ready_for_crypto_verify": True,
+        "signature_status": "AWAITING_BIP322_VERIFIER",
+        "signer_ownership": "UNVERIFIED",
+        "network_fee_btc": "0",
+        "transaction_required": False,
+  
+  },Endpoint,app/main.py,BIP-322
+
+    from app.audit import record_audit
+from app.signature_bip322 import (
+    BIP322ProofPayload,
+    build_challenge_message,
+    precheck_bip322_request,
+),
+@app.get("/api/v1/input/{input_id}/bip322-challenge")
+def get_bip322_challenge(
+    input_id: str,
+    signer_address: str = "bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6",
+):
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT txid, destination FROM etpc_inputs WHERE input_id = ?",
+            (input_id,),
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Input not found")
+
+    message = build_challenge_message(input_id, row["txid"], signer_address)
+    return {
+        "input_id": input_id,
+        "signer_address": signer_address,
+        "signature_standard": "BIP-322",
+        "message_to_sign": message,
+        "transaction_required": False,
+        "network_fee_btc": "0",
+    },
+@app.post("/api/v1/input/{input_id}/bip322-submit")
+def submit_bip322_proof(input_id: str, proof: BIP322ProofPayload):
+    if proof.input_id != input_id:
+        raise HTTPException(status_code=400, detail="input_id mismatch")
+    try:
+        result = precheck_bip322_request(proof)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    record_audit(
+        stage="ETPC_AUDIT",
+        event="BIP322_PROOF_SUBMITTED",
+        input_id=input_id,
+        details={"signer_address": proof.signer_address, **result},
+    )
+    return {"input_id": input_id, "signer_address": proof.signer_address, **result}
+
+),tests/test_validation.py
+
+from decimal import Decimal
+import pytest
+from app.signature_bip322 import (
+    BIP322ProofPayload,
+    build_challenge_message,
+    precheck_bip322_request,
+),
+from app.validation import (
+    btc_to_satoshi,
+    validate_block_hash,
+    validate_btc_address,
+),
+P2PKH_ADDRESS = "1NEU779yvLaFk39k4Q3QdLjwpWTdWCbzqL"
+P2WPKH_ADDRESS = "bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6"
+BLOCK_210000_HASH = (
+    "000000000000048b95347e83192f69cf"
+    "0366076336c639f9b7228e9ba171342e"
+),
+BLOCK_210000_TXID = (
+    "76a30f7eefb41cd01733b23218faea8a"
+    "1a1a2f6bbf1a2c11e4bc77f62c8e7ce9"
+),
+def test_valid_p2pkh_and_p2wpkh_checksums():
+    assert validate_btc_address(P2PKH_ADDRESS) is True
+    assert validate_btc_address(P2WPKH_ADDRESS) is True
+
+@pytest.mark.parametrize(
+    "bad_address",
+    [
+        "1NEU779yvLaFk39k4Q3QdLjwpWTdWCbzqM",  # Base58Check ผิด 1 ตัวท้าย
+        "bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r7",  # Bech32 ผิด 1 ตัวท้าย
+        "BC1Qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6",  # Bech32 ผสมตัวพิมพ์ใหญ่-เล็ก
+        "tb1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6",  # ไม่ใช่ Mainnet (bc1)
+    ],
+def test_rejects_invalid_addresses(bad_address: str):
+    assert validate_btc_address(bad_address) is False
+
+def test_block_hash_and_satoshi_conversion():
+    assert validate_block_hash(BLOCK_210000_HASH) is True
+    assert btc_to_satoshi(Decimal("38.56295554")) == 3856295554
+    assert btc_to_satoshi(Decimal("25.00000000")) == 2500000000
+
+    with pytest.raises(ValueError):
+        btc_to_satoshi(Decimal("0.000000001"))
+
+def test_bip322_precheck_for_p2wpkh_keeps_ownership_unverified():
+    message = build_challenge_message(
+        "ETPC-INPUT-000001",
+        BLOCK_210000_TXID,
+        P2WPKH_ADDRESS,
+    )
+    pending_payload = BIP322ProofPayload(
+        input_id="ETPC-INPUT-000001",
+        signer_address=P2WPKH_ADDRESS,
+        address_type="P2WPKH",
+        encoding="Bech32",
+        signature_standard="BIP-322",
+        message=message,
+        signature_base64=None,
+    )
+    pending_result = precheck_bip322_request(pending_payload)
+    assert pending_result["signature_status"] == "PENDING"
+    assert pending_result["signer_ownership"] == "UNVERIFIED"
+    assert pending_result["network_fee_btc"] == "0"
+    assert pending_result["transaction_required"] is False
+
+    submitted_payload = pending_payload.model_copy(
+        update={"signature_base64": "AUAwRQIhAKdummySignatureBase64=="}
+    )
+    submitted_result = precheck_bip322_request(submitted_payload)
+    assert submitted_result["ready_for_crypto_verify"] is True
+    assert submitted_result["signature_status"] == "AWAITING_BIP322_VERIFIER"
+    assert submitted_result["signer_ownership"] == "UNVERIFIED"
+
+def test_bip322_rejects_p2pkh_when_declared_as_p2wpkh():
+    mismatch_payload = BIP322ProofPayload(
+        input_id="ETPC-INPUT-000001",
+        signer_address=P2PKH_ADDRESS,
+        address_type="P2WPKH",
+        encoding="Bech32",
+        signature_standard="BIP-322",
+        message="ETPC-BITCOIN-MEMPOOL|PR22NOV22|ETPC-INPUT-000001",
+    )
+    with pytest.raises(ValueError, match="bc1q"):
+        precheck_bip322_request(mismatch_payload)
+
+),tests/test_txid.py
+
+import asyncio
+import httpx
+from app import blockchain
+from app.validation import validate_txid
+
+TXID = "76a30f7eefb41cd01733b23218faea8a1a1a2f6bbf1a2c11e4bc77f62c8e7ce9"
+BLOCK_HASH = "000000000000048b95347e83192f69cf0366076336c639f9b7228e9ba171342e"
+P2PKH_DESTINATION = "1NEU779yvLaFk39k4Q3QdLjwpWTdWCbzqL"
+
+def test_validate_txid():
+    assert validate_txid(TXID) is True
+    assert validate_txid(TXID[:-1]) is False
+    assert validate_txid("z" * 64) is False
+
+def test_verify_coinbase_output_matches_block_210000(monkeypatch):
+    mock_payload = {
+        "txid": TXID,
+        "status": {
+            "confirmed": True,
+            "block_height": 210000,
+            "block_hash": BLOCK_HASH,
+        },
+        "vin": [{"is_coinbase": True}],
+        "vout": [
+            {
+                "scriptpubkey_address": P2PKH_DESTINATION,
+                "value": 3856295554,
+            },
+    class DummyResponse:
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return mock_payload
+
+    class DummyAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url):
+            assert url.endswith(f"/tx/{TXID}")
+            return DummyResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", DummyAsyncClient)
+
+    result = asyncio.run(
+        blockchain.verify_transaction_on_mempool(
+            txid=TXID,
+            expected_block_height=210000,
+            expected_block_hash=BLOCK_HASH,
+            expected_destination=P2PKH_DESTINATION,
+            expected_satoshi=3856295554,
+            expect_coinbase=True,
+        ),
+    assert result["matched"] is True
+    assert result["is_coinbase"] is True
+    assert result["output_match"] is True
+    assert result["ownership_verified"] is False
+
+),tests/test_input.py
+
+from fastapi.testclient import TestClient
+import pytest
+from app import audit, database
+from app.main import app
+
+P2PKH_DESTINATION = "1NEU779yvLaFk39k4Q3QdLjwpWTdWCbzqL"
+P2WPKH_SIGNER = "bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6"
+TXID = "76a30f7eefb41cd01733b23218faea8a1a1a2f6bbf1a2c11e4bc77f62c8e7ce9"
+BLOCK_HASH = "000000000000048b95347e83192f69cf0366076336c639f9b7228e9ba171342e"
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "DB_PATH", str(tmp_path / "etpc_test.db"))
+    monkeypatch.setattr(audit, "AUDIT_LOG_PATH", str(tmp_path / "audit.log"))
+    with TestClient(app) as test_client:
+        yield test_client
+
+def test_register_p2pkh_and_bip322_flow_for_p2wpkh(client: TestClient):
+    register_res = client.post(
+        "/api/v1/input/register",
+        json={
+            "input_id": "ETPC-INPUT-000001",
+            "input_tag": "ETPC_INPUT",
+            "network": "bitcoin-mainnet",
+            "asset": "BTC",
+            "txid": TXID,
+            "block_height": 210000,
+            "block_hash": BLOCK_HASH,
+            "destination": P2PKH_DESTINATION,
+            "amount_btc": "38.56295554",
+            "input_type": "COINBASE",
+            "source_type": "USER_PROVIDED_REFERENCE",
+        },
+    assert register_res.status_code == 200
+    body = register_res.json()
+    assert body["amount_satoshi"] == 3856295554
+    assert body["verification_status"] == "PENDING"
+
+    challenge_res = client.get(
+        "/api/v1/input/ETPC-INPUT-000001/bip322-challenge",
+        params={"signer_address": P2WPKH_SIGNER},
+    ),
+    assert challenge_res.status_code == 200
+    challenge_data = challenge_res.json()
+    assert P2WPKH_SIGNER in challenge_data["message_to_sign"]
+    assert challenge_data["network_fee_btc"] == "0"
+
+    submit_res = client.post(
+        "/api/v1/input/ETPC-INPUT-000001/bip322-submit",
+        json={
+            "input_id": "ETPC-INPUT-000001",
+            "signer_address": P2WPKH_SIGNER,
+            "address_type": "P2WPKH",
+            "encoding": "Bech32",
+            "signature_standard": "BIP-322",
+            "message": challenge_data["message_to_sign"],
+            "signature_base64": "AUAwRQIhAKdummySignatureBase64==",
+        },
+    assert submit_res.status_code == 200
+    assert submit_res.json()["signer_ownership"] == "UNVERIFIED"
+
+    summary_res = client.get("/api/v1/register/summary")
+    assert summary_res.status_code == 200
+    assert summary_res.json() == {
+        "chain_matched_satoshi": 0,
+        "unverified_or_pending_satoshi": 3856295554,
+        "proof_of_reserves": "NOT_ESTABLISHED",
+   
+ },python -m pytest -v
