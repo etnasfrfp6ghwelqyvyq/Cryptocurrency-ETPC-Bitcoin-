@@ -1,0 +1,711 @@
+Project Configuration
+Parameter	Value
+Project	ETPC Asset Reserve Registry
+Version	1.2.5
+Extension	#9
+Account Reference	iD1074549024
+Provider Reference	Binance
+Record Type	RESERVE_SNAPSHOT
+Import Method	MANUAL_IMPORT
+Asset Count	10
+Data Format	JSON
+Programming Language	Python 3.11+
+Numeric Precision	Decimal 50
+Hash Algorithm	SHA-256
+Transaction Mode	READ ONLY
+Blockchain Verification	PENDING
+Ownership Verification	UNVERIFIED
+Asset Reserve Parameters
+Asset	Reserve Ratio	Net Account Balance	Total Balance	Difference
+CHR	100.31%	527,227,288.741	528,876,790.277	0
+IMX	100.36%	74,599,033.953	74,866,408.738	0
+NIL	100.44%	156,059,696.753	156,745,626.081	0
+SYN	100.66%	60,860,333.183	61,259,693.595	0
+YFI	100.05%	4,195.522	4,197.551	0
+SHELL	102.34%	219,004,980.806	224,125,884.869	0
+MEME	100.01%	21,128,771,235.537	21,130,885,374.591	0
+CVX	100.47%	5,176,990.598	5,201,365.794	0
+SXT	104.81%	677,925,880.415	710,512,260.516	0
+RED	100.37%	58,693,021.607	58,912,469.998	0
+รายการทั้งหมดมีผลต่างระหว่าง Total Balance และ Recorded Balance เท่ากับศูนย์ตามข้อมูลที่ส่งมา
+Python Source Code – Extension #9
+ไฟล์หลัก: etpc_asset_reserve_v1_2_5.py
+
+โค้ดรองรับการบันทึกสินทรัพย์ การคำนวณอัตราสำรอง การตรวจสอบยอด และการสร้าง Hash แยกรายสินทรัพย์
+
+# ============================================================
+# ETPC ASSET RESERVE REGISTRY
+# VERSION       : 1.2.5
+# EXTENSION     : #9
+# MODULE        : MULTI-ASSET RESERVE SNAPSHOT
+# PYTHON        : 3.11+
+# MODE          : READ ONLY / BACKUP ONLY
+# ============================================================
+
+from decimal import Decimal, getcontext, ROUND_HALF_UP
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+import json
+import uuid
+
+getcontext().prec = 50
+
+# ============================================================
+# 01. PROJECT CONFIGURATION
+# ============================================================
+
+CONFIG = {
+    "project_name": "ETPC Asset Reserve Registry",
+    "version": "1.2.5",
+    "extension": "EXT-09",
+
+    "registry_id": "ETPC-ASSET-RESERVE-V1.2.5-EXT9",
+
+    "account_reference": "iD1074549024",
+    "provider_reference": "Binance",
+
+    "record_reference": "PR22NOV22",
+
+    "record_type": "RESERVE_SNAPSHOT",
+    "import_method": "MANUAL_IMPORT",
+
+    "programming_language": "Python",
+    "minimum_python_version": "3.11",
+
+    "numeric_type": "Decimal",
+    "decimal_precision": 50,
+
+    "data_format": "JSON",
+    "hash_algorithm": "SHA-256",
+
+    "mode": "READ_ONLY",
+    "backup_status": "ACTIVE",
+
+    "transaction_enabled": False,
+    "transfer_enabled": False,
+    "deposit_enabled": False,
+    "withdrawal_enabled": False,
+    "approval_enabled": False,
+
+    "blockchain_verification": "PENDING",
+    "ownership_verification": "UNVERIFIED",
+
+    "source_verification": "USER_PROVIDED_DATA"
+
+# ============================================================
+# 02. RESERVE PARAMETERS
+# ============================================================
+
+PARAMETERS = {
+
+    "source_amount": "net_account_balance",
+
+    "total_amount": "total_balance",
+
+    "recorded_amount": "recorded_balance",
+
+    "reserve_ratio_formula": (
+        "(total_balance / net_account_balance) * 100"
+  ),
+    "difference_formula": (
+        "total_balance - recorded_balance"
+  ),
+    "ratio_decimal_places": 2,
+
+    "rounding_mode": "ROUND_HALF_UP",
+
+    "tolerance": "0",
+
+    "require_positive_source": True,
+
+    "allow_negative_balance": False,
+
+    "automatic_adjustment": False,
+
+    "automatic_transfer": False,
+
+    "automatic_reconciliation": False,
+
+    "preserve_original_values": True
+
+# ============================================================
+# 03. ASSET DATABASE
+# ============================================================
+
+RAW_ASSETS = [
+
+    ),
+        "symbol": "CHR",
+        "reported_ratio": "100.31",
+        "net_account_balance": "527227288.741",
+        "total_balance": "528876790.277",
+        "recorded_balance": "528876790.277"
+    },
+        "symbol": "IMX",
+        "reported_ratio": "100.36",
+        "net_account_balance": "74599033.953",
+        "total_balance": "74866408.738",
+        "recorded_balance": "74866408.738"
+    },
+        "symbol": "NIL",
+        "reported_ratio": "100.44",
+        "net_account_balance": "156059696.753",
+        "total_balance": "156745626.081",
+        "recorded_balance": "156745626.081"
+    },
+        "symbol": "SYN",
+        "reported_ratio": "100.66",
+        "net_account_balance": "60860333.183",
+        "total_balance": "61259693.595",
+        "recorded_balance": "61259693.595"
+    },
+        "symbol": "YFI",
+        "reported_ratio": "100.05",
+        "net_account_balance": "4195.522",
+        "total_balance": "4197.551",
+        "recorded_balance": "4197.551"
+    },
+        "symbol": "SHELL",
+        "reported_ratio": "102.34",
+        "net_account_balance": "219004980.806",
+        "total_balance": "224125884.869",
+        "recorded_balance": "224125884.869"
+    },
+        "symbol": "MEME",
+        "reported_ratio": "100.01",
+        "net_account_balance": "21128771235.537",
+        "total_balance": "21130885374.591",
+        "recorded_balance": "21130885374.591"
+    },
+        "symbol": "CVX",
+        "reported_ratio": "100.47",
+        "net_account_balance": "5176990.598",
+        "total_balance": "5201365.794",
+        "recorded_balance": "5201365.794"
+    },
+        "symbol": "SXT",
+        "reported_ratio": "104.81",
+        "net_account_balance": "677925880.415",
+        "total_balance": "710512260.516",
+        "recorded_balance": "710512260.516"
+    },
+        "symbol": "RED",
+        "reported_ratio": "100.37",
+        "net_account_balance": "58693021.607",
+        "total_balance": "58912469.998",
+        "recorded_balance": "58912469.998"
+
+# ============================================================
+# 04. DECIMAL FUNCTIONS
+# ============================================================
+
+def D(value):
+    return Decimal(str(value))
+
+def decimal_text(value):
+    return format(D(value), "f")
+
+def calculate_ratio(source, total):
+
+    if source <= 0:
+        raise ValueError(
+            "Source balance must be greater than zero"
+  ),
+    return (total / source) * D("100")
+
+def calculate_difference(total, recorded):
+
+    return total - recorded
+
+def rounded_ratio(value):
+
+    return value.quantize(
+        D("0.01"),
+        rounding=ROUND_HALF_UP
+    
+# ============================================================
+# 05. VALIDATION ENGINE
+# ============================================================
+
+def validate_asset(asset):
+
+    symbol = asset["symbol"]
+
+    source = D(asset["net_account_balance"])
+
+    total = D(asset["total_balance"])
+
+    recorded = D(asset["recorded_balance"])
+
+    reported = D(asset["reported_ratio"])
+
+    if source <= 0:
+        raise ValueError(
+            f"{symbol}: Invalid source balance"
+  ),
+    if total < 0 or recorded < 0:
+        raise ValueError(
+            f"{symbol}: Negative balance"
+  ),
+    calculated = calculate_ratio(
+        source,
+        total
+  ),
+    difference = calculate_difference(
+        total,
+        recorded
+  ),
+    ratio_matches = (
+        rounded_ratio(calculated) == reported
+  ),
+    breakdown_matches = (
+        difference == D("0")
+  ),
+    if not ratio_matches:
+
+        status = "RATIO_MISMATCH"
+
+    elif not breakdown_matches:
+
+        status = "RECONCILIATION_REQUIRED"
+
+    else:
+
+        status = "BALANCED"
+
+    return {
+
+        "reported_ratio": decimal_text(reported),
+
+        "calculated_ratio": decimal_text(calculated),
+
+        "ratio_matches": ratio_matches,
+
+        "difference": decimal_text(difference),
+
+        "breakdown_matches": breakdown_matches,
+
+        "validation_status": status
+    
+# ============================================================
+# 06. HASH ENGINE
+# ============================================================
+
+def generate_hash(data):
+
+    canonical = json.dumps(
+        data,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False
+  ) 
+    return sha256(
+        canonical.encode("utf-8")
+    ).hexdigest()
+
+# ============================================================
+# 07. ASSET RECORD GENERATOR
+# ============================================================
+
+def build_asset_record(asset, snapshot_time):
+
+    validation = validate_asset(asset)
+
+    source = D(asset["net_account_balance"])
+
+    total = D(asset["total_balance"])
+
+    recorded = D(asset["recorded_balance"])
+
+    difference = total - recorded
+
+    record = {
+
+        "record_id": (
+            f"ETPC-125-{asset['symbol']}-"
+            f"{uuid.uuid4().hex[:12].upper()}"
+      ),
+        "registry_id": CONFIG["registry_id"],
+
+        "extension": CONFIG["extension"],
+
+        "account_reference": (
+            CONFIG["account_reference"]
+      ),
+        "provider_reference": (
+            CONFIG["provider_reference"]
+      ),
+        "asset": {
+
+            "symbol": asset["symbol"],
+
+            "asset_type": "DIGITAL_ASSET",
+
+            "network": None,
+
+            "chain_id": None,
+
+            "contract_address": None,
+
+            "token_standard": None,
+
+            "decimals": None,
+
+            "unit": "NATIVE_ASSET"
+      ),
+        "reserve_parameters": {
+
+            "reported_ratio": asset["reported_ratio"],
+
+            "calculated_ratio": (
+                validation["calculated_ratio"]
+            ),
+
+            "net_account_balance": decimal_text(source),
+
+            "total_balance": decimal_text(total),
+
+            "recorded_balance": decimal_text(recorded),
+
+            "difference": decimal_text(difference)
+      ),
+        "wallet_breakdown": {
+
+            "component_1": None,
+
+            "component_2": None,
+
+            "reported_recorded_total": decimal_text(recorded),
+
+            "total_balance": decimal_text(total),
+
+            "difference": decimal_text(difference),
+
+            "component_details": "NOT_PROVIDED",
+
+            "reconciliation_status": (
+                "AMOUNT_MATCHED"
+                if difference == D("0")
+                else "RECONCILIATION_REQUIRED"
+      ),
+        "validation": validation,
+
+        "blockchain": {
+
+            "network": None,
+
+            "chain_id": None,
+
+            "rpc_endpoint": None,
+
+            "explorer_url": None,
+
+            "block_height": None,
+
+            "wallet_address": None,
+
+            "transaction_hash": None,
+
+            "verification_status": "PENDING"
+      ),
+        "ownership": {
+
+            "owner_reference": (
+                CONFIG["account_reference"]
+          ),
+            "ownership_status": "UNVERIFIED",
+
+            "custody_status": "NOT_ESTABLISHED"
+      ),
+        "transaction": {
+
+            "enabled": False,
+
+            "transfer": False,
+
+            "deposit": False,
+
+            "withdrawal": False,
+
+            "approval": False,
+
+            "status": "NO_TRANSACTION"
+      ),
+        "record_status": "BACKUP_ONLY",
+
+        "snapshot_timestamp": snapshot_time,
+
+        "source": "USER_PROVIDED_DATA"
+  ),
+    record["record_hash"] = generate_hash(record)
+
+    return record
+
+# ============================================================
+# 08. REGISTRY BUILDER
+# ============================================================
+
+def build_registry():
+
+    snapshot_time = datetime.now(
+        timezone.utc
+    ).isoformat()
+
+    records = []
+
+    for asset in RAW_ASSETS:
+
+        records.append(
+            build_asset_record(
+                asset,
+                snapshot_time
+  ),              
+    balanced = sum(
+        1 for record in records
+        if record["validation"]["validation_status"]
+        == "BALANCED"
+    ),
+    reconciliation = sum(
+        1 for record in records
+        if record["validation"]["validation_status"]
+        == "RECONCILIATION_REQUIRED"
+    ),
+    mismatch = sum(
+        1 for record in records
+        if record["validation"]["validation_status"]
+        == "RATIO_MISMATCH"
+    ) 
+    registry = {
+
+        "project": CONFIG,
+
+        "parameters": PARAMETERS,
+
+        "registry": {
+
+            "registry_id": CONFIG["registry_id"],
+
+            "account_reference": (
+                CONFIG["account_reference"]
+            ),
+            "snapshot_timestamp": snapshot_time,
+
+            "asset_count": len(records),
+
+            "records": records
+        },
+        "summary": {
+
+            "total_assets": len(records),
+
+            "balanced": balanced,
+
+            "reconciliation_required": reconciliation,
+
+            "ratio_mismatch": mismatch,
+
+            "transaction_enabled": False,
+
+            "blockchain_verification": "PENDING",
+
+            "ownership_verification": "UNVERIFIED"
+        },
+        "audit": {
+
+            "source": "USER_PROVIDED_DATA",
+
+            "created_at": snapshot_time,
+
+            "hash_algorithm": "SHA-256",
+
+            "record_hash_count": len(records),
+
+            "verification_status": (
+                "LOCAL_INTEGRITY_HASHED"
+  ),
+    # Registry-level hash
+    registry["audit"]["registry_hash"] = generate_hash(
+        registry
+  ),
+    return registry
+    
+# ============================================================
+# 09. HASH VERIFICATION
+# ============================================================
+
+def verify_record_hash(record):
+
+    original_hash = record.get("record_hash")
+
+    data = {
+        key: value
+        for key, value in record.items()
+        if key != "record_hash"
+    },
+    calculated_hash = generate_hash(data)
+
+    return original_hash == calculated_hash
+
+# ============================================================
+# 10. EXPORT JSON
+# ============================================================
+
+def export_registry():
+
+    registry = build_registry()
+
+    output_dir = Path("ETPC/extension_09")
+
+    output_dir.mkdir(
+        parents=True,
+        exist_ok=True
+    ),
+    output_file = (
+        output_dir /
+        "ETPC_Asset_Reserve_V1_2_5.json"
+    ),
+    with output_file.open(
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        json.dump(
+            registry,
+            file,
+            indent=4,
+            ensure_ascii=False
+        ),
+    # Verify generated record hashes
+    for record in registry["registry"]["records"]:
+
+        if not verify_record_hash(record):
+
+            raise RuntimeError(
+                f"Hash verification failed: "
+                f"{record['asset']['symbol']}"
+            ),
+    print("\n======================================")
+
+    print("ETPC ASSET RESERVE REGISTRY")
+
+    print("VERSION:", CONFIG["version"])
+
+    print("EXTENSION:", CONFIG["extension"])
+
+    print("ACCOUNT:", CONFIG["account_reference"])
+
+    print("ASSETS:", len(RAW_ASSETS))
+
+    print("--------------------------------------")
+
+    for record in registry["registry"]["records"]:
+
+        print(
+            record["asset"]["symbol"],
+            "|",
+            record["validation"]["validation_status"],
+            "|",
+            record["reserve_parameters"]["difference"]
+        ),
+    print("--------------------------------------")
+
+    print(
+        "BALANCED:",
+        registry["summary"]["balanced"]
+    ),
+    print(
+        "RECONCILIATION REQUIRED:",
+        registry["summary"]["reconciliation_required"]
+    ),
+    print(
+        "RATIO MISMATCH:",
+        registry["summary"]["ratio_mismatch"]
+    ),
+    print("--------------------------------------")
+
+    print("OUTPUT:", output_file)
+
+    print("TRANSACTION: DISABLED")
+
+    print("HASH VERIFICATION: PASSED")
+
+    print("BLOCKCHAIN VERIFICATION: PENDING")
+
+    print("======================================")
+
+    return registry
+
+# ============================================================
+# 11. MAIN EXECUTION
+# ============================================================
+
+if __name__ == "__main__":
+
+    export_registry(Audit)
+
+    ผลลัพธ์ Audit ที่คาดหวัง
+{
+    "registry_id": "ETPC-ASSET-RESERVE-V1.2.5-EXT9",
+    "account_reference": "iD1074549024",
+    "asset_count": 10,
+    "summary": {
+        "total_assets": 10,
+        "balanced": 10,
+        "reconciliation_required": 0,
+        "ratio_mismatch": 0,
+        "transaction_enabled": false,
+        "blockchain_verification": "PENDING",
+        "ownership_verification": "UNVERIFIED"
+
+        โครงสร้างไฟล์ ETPC หลังเพิ่ม Extension #12
+
+       ETPC/
+│
+├── README.md
+│
+├── config/
+│   ├── etpc_parameters.json
+│   └── reserve_settings.json
+│
+├── extensions/
+│   ├── extension_01/
+│   ├── extension_02/
+│   ├── extension_03/
+│   ├── extension_04/
+│   ├── extension_05/
+│   ├── extension_06/
+│   ├── extension_07/
+│   ├── extension_08/
+│   └── extension_09/
+│
+├── assets/
+│   ├── asset_registry.json
+│   └── asset_metadata.json
+│
+├── records/
+│   ├── reserve_records.json
+│   └── wallet_breakdown.json
+│
+├── audit/
+│   ├── audit_trail.json
+│   ├── integrity_hash.json
+│   └── reconciliation_report.json
+│
+├── src/
+│   ├── reserve_engine.py
+│   ├── validation_engine.py
+│   ├── hash_engine.py
+│   └── export_engine.py
+│
+└── requirements.txt
+
+สรุปการเพิ่มสินทรัพย์
+Extension	จำนวนสินทรัพย์	Balanced	ต้องตรวจสอบ
+#7	10	8	2
+#8	10	7	3
+#9	10	10	0
+รวม	30	25	5
+สถานะรวมนี้เป็นการตรวจสอบความสอดคล้องของตัวเลขในทะเบียนเท่านั้น
+
+ข้อกำหนดสำคัญสำหรับ ETPC: ควรเก็บข้อมูลแต่ละ Extension เป็น Snapshot แยกกัน ห้ามนำยอดของสินทรัพย์ที่ปรากฏซ้ำในหลาย Snapshot มาบวกเป็นยอดรวมโดยอัตโนมัติ และต้องตรวจสอบ Network, Contract Address, Token Decimals และหลักฐานจาก Blockchain ก่อนเปลี่ยนสถานะเป็น VERIFIED
