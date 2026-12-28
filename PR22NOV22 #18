@@ -1,0 +1,231 @@
+## Asset Data Structure
+
+ ),
+   Asset===ID===Coverage===Ratio===Number===of===bases===(A)===Reserve===Quantity===(B)
+RESOLV=104.60%=181,174,134.478=189,516,951.332
+AMP=100.75%=5,492,047,231.605=5,533,159,121.905
+ERA=100.21%=39,755,388.343=39,836,988.174
+BARD=103.11%=33,099,755.301=34,128,434.154
+DOLO=101.45%=129,357,450.753=131,228,735.855
+T=101.56%=591,617,904.006=600,855,692.716
+TURTLE=101.38%=79,117,463.305=80,207,412.821
+SPELL=100.49%=37,512,575,068.550=37,696,431,158.853
+F=100.70%=1,002,413,312.865=1,009,425,794.112
+LQTY=100.37%=15,785,646.062=15,844,824.495
+
+ ),
+    JSON code — ETPC Asset Parameters
+This code is used as the main data for APIs, databases, and asset monitoring systems.
+
+{
+  "project": {
+    "name": "ETPC Asset Reserve System",
+    "version": "1.0.0",
+    "document_id": "PR22NOV22",
+    "module": "ASSET_RESERVE_COVERAGE",
+    "status": "DATA_REGISTERED",
+    "network": "MULTI_ASSET",
+    "currency_unit": "TOKEN"
+    
+  },
+    "configuration": {
+    "calculation": "RESERVE / BASE * 100",
+    "coverage_unit": "PERCENT",
+    "difference_method": "RESERVE - BASE",
+    "precision": 3,
+    "validation": true
+    
+  },
+    "assets": [
+    {
+      "asset_id": "RESOLV",
+      "base_amount": 181174134.478,
+      "reserve_amount": 189516951.332,
+      "reported_amount": 189516951.332,
+      "coverage_ratio": 104.60
+      
+    },
+      "asset_id": "AMP",
+      "base_amount": 5492047231.605,
+      "reserve_amount": 5533159121.905,
+      "reported_amount": 5533159121.905,
+      "coverage_ratio": 100.75
+      
+    },
+      "asset_id": "ERA",
+      "base_amount": 39755388.343,
+      "reserve_amount": 39836988.174,
+      "reported_amount": 39836988.174,
+      "coverage_ratio": 100.21
+      
+    },
+      "asset_id": "BARD",
+      "base_amount": 33099755.301,
+      "reserve_amount": 34128434.154,
+      "reported_amount": 34128434.154,
+      "coverage_ratio": 103.11
+      
+    },
+      "asset_id": "DOLO",
+      "base_amount": 129357450.753,
+      "reserve_amount": 131228735.855,
+      "reported_amount": 131228735.855,
+      "coverage_ratio": 101.45
+      
+    },
+      "asset_id": "T",
+      "base_amount": 591617904.006,
+      "reserve_amount": 600855692.716,
+      "reported_amount": 600855692.716,
+      "coverage_ratio": 101.56
+      
+    },
+      "asset_id": "TURTLE",
+      "base_amount": 79117463.305,
+      "reserve_amount": 80207412.821,
+      "reported_amount": 80207412.821,
+      "coverage_ratio": 101.38
+      
+    },
+      "asset_id": "SPELL",
+      "base_amount": 37512575068.550,
+      "reserve_amount": 37696431158.853,
+      "reported_amount": 37696431158.853,
+      "coverage_ratio": 100.49
+      
+    },
+      "asset_id": "F",
+      "base_amount": 1002413312.865,
+      "reserve_amount": 1009425794.112,
+      "reported_amount": 1009425794.112,
+      "coverage_ratio": 100.70
+      
+    },
+      "asset_id": "LQTY",
+      "base_amount": 15785646.062,
+      "reserve_amount": 15844824.495,
+      "reported_amount": 15844824.490,
+      "coverage_ratio": 100.37
+      
+    ],
+      "audit": {
+    "calculation_required": true,
+    "blockchain_verification": "PENDING",
+    "exchange_verification": "PENDING",
+    "signature_verification": "PENDING",
+    "source": "USER_PROVIDED_DATA"
+
+),
+  Python Code — Automatic Difference Calculator
+This code calculates data for all assets, including
+- Coverage Ratio
+- Base Amount
+- Reserve Amount
+- Asset Difference
+- Reported Difference
+- Verify the reported value against the calculated value
+
+   ),
+     from decimal import Decimal
+import json
+
+ASSETS = [
+    ("RESOLV", "181174134.478", "189516951.332", "189516951.332"),
+    ("AMP", "5492047231.605", "5533159121.905", "5533159121.905"),
+    ("ERA", "39755388.343", "39836988.174", "39836988.174"),
+    ("BARD", "33099755.301", "34128434.154", "34128434.154"),
+    ("DOLO", "129357450.753", "131228735.855", "131228735.855"),
+    ("T", "591617904.006", "600855692.716", "600855692.716"),
+    ("TURTLE", "79117463.305", "80207412.821", "80207412.821"),
+    ("SPELL", "37512575068.550", "37696431158.853", "37696431158.853"),
+    ("F", "1002413312.865", "1009425794.112", "1009425794.112"),
+    ("LQTY", "15785646.062", "15844824.495", "15844824.490")
+
+),
+  results = [ for asset_id, base, reserve, reported in ASSETS:]
+
+ ),
+    base = Decimal(base)
+    reserve = Decimal(reserve)
+    reported = Decimal(reported)
+
+    coverage = (reserve / base) * Decimal("100")
+    difference = reserve - base
+    reported_difference = reported - base
+
+  ),
+    results.append({
+        "asset_id": asset_id,
+        "base_amount": str(base),
+        "reserve_amount": str(reserve),
+        "reported_amount": str(reported),
+        "coverage_ratio_percent": str(
+            coverage.quantize(Decimal("0.01"))
+        ),
+        "asset_difference": str(difference),
+        "reported_difference": str(reported_difference),
+        "reported_matches_reserve": reported == reserve,
+        "status": (
+            "ABOVE_100_PERCENT"
+            if coverage >= 100
+            else "BELOW_100_PERCENT"
+        
+),
+   output = {
+    "project": "ETPC",
+    "document_id": "PR22NOV22",
+    "module": "ASSET_RESERVE_AUDIT",
+    "asset_count": len(results),
+    "assets": results
+
+),
+  print(json.dumps(output, indent=4))
+
+    ),
+      Asset Monitoring Parameters
+The inspection system is defined as follows:Parameter	Details
+
+),
+  ASSET_ID	Asset Code
+BASE_AMOUNT	Number of Underlying Assets
+RESERVE_AMOUNT	Reserve Assets
+REPORTED_AMOUNT	Number reported
+COVERAGE_RATIO	coverage ratio
+ASSET_DIFFERENCE	Asset Spread
+VALIDATION	Verify accuracy
+BLOCKCHAIN_TXID	Transaction ID
+NETWORK	Blockchain Network
+CONTRACT_ADDRESS	Smart Contract Address
+AUDIT_TIMESTAMP	Inspection time
+SIGNATURE	Signature confirming information
+
+    ),
+      Main calculation formula of ETPC
+Coverage Ratio
+\[
+Coverage = \frac{Reserve}{Base}\times100
+\]
+Asset Spread
+\[
+Difference = Reserve - Base
+\]
+Difference from the reported amount
+\[
+Reported\ Difference = Reported - Base
+\]
+Principles of interpretation:
+- More than 100% = reserve number is higher than base number
+- Equals 100% = Reserve number equals base number
+- Below 100% = Reserve number is lower than the base number
+
+  ),
+    Points to Investigate
+One data item was found with a discrepancy:
+
+LQTY
+- Reserve Amount: 15,844,824.495
+- Reported Amount: 15,844,824.490
+- Spread: 0.005 LQTY
+the system should store both values. should not automatically match
+
+Important notes: This code is structured and calculated from the given numbers. This is not evidence verifying the actual asset balance on Blockchain or Binance, nor has it verified that holdings of tokens, UTXO, or smart contracts have been verified.
