@@ -1,0 +1,514 @@
+    ## JSON — ETPC Proof of Reserve Configuration
+
+),
+  "project": {
+    "name": "ETPC",
+    "module": "PROOF_OF_RESERVE",
+    "document_id": "PR22NOV22",
+    "version": "1.2.0",
+    "network": "MULTI_CHAIN",
+    "asset_type": "DIGITAL_ASSETS",
+    "record_status": "DATA_IMPORTED",
+    "source": "USER_PROVIDED_DATA"
+    
+  },
+    "reserve_configuration": {
+    "reserve_ratio_unit": "PERCENT",
+    "net_account_balance_unit": "TOKEN",
+    "onchain_wallet_balance_unit": "TOKEN",
+    "wallet_breakdown_unit": "TOKEN",
+    "reserve_formula": "(onchain_wallet_balance / net_account_balance) * 100",
+    "difference_formula": "onchain_wallet_balance - net_account_balance",
+    "minimum_reserve_ratio": "100.00",
+    "decimal_precision": 3,
+    "calculation_method": "DECIMAL",
+    "automatic_validation": true
+    
+  },
+    "reserve_accounts": [
+     
+    },
+      "asset_id": "POWR",
+      "reserve_ratio": "100.01",
+      "net_account_balance": "54607030.386",
+      "onchain_wallet_balance": "54612536.876",
+      "wallet_breakdown": "54612536.876"
+      
+    },
+      "asset_id": "LA",
+      "reserve_ratio": "101.52",
+      "net_account_balance": "53572100.094",
+      "onchain_wallet_balance": "54383938.613",
+      "wallet_breakdown": "54383938.613"
+      
+    },
+      "asset_id": "NEWT",
+      "reserve_ratio": "105.59",
+      "net_account_balance": "60157828.109",
+      "onchain_wallet_balance": "63521411.736",
+      "wallet_breakdown": "63521411.736"
+      
+    },
+      "asset_id": "RE",
+      "reserve_ratio": "104.93",
+      "net_account_balance": "9210560.052",
+      "onchain_wallet_balance": "9664933.690",
+      "wallet_breakdown": "9664933.690"
+      
+    },
+      "asset_id": "TREE",
+      "reserve_ratio": "102.35",
+      "net_account_balance": "72349761.118",
+      "onchain_wallet_balance": "74049221.106",
+      "wallet_breakdown": "74049221.106"
+      
+    },
+      "asset_id": "BLUR",
+      "reserve_ratio": "100.42",
+      "net_account_balance": "503050913.346",
+      "onchain_wallet_balance": "505174547.957",
+      "wallet_breakdown": "505174547.957"
+      
+    },
+      "asset_id": "RARE",
+      "reserve_ratio": "101.09",
+      "net_account_balance": "194877796.727",
+      "onchain_wallet_balance": "197008163.437",
+      "wallet_breakdown": "197008163.437"
+      
+    },
+      "asset_id": "GTC",
+      "reserve_ratio": "100.32",
+      "net_account_balance": "15992080.347",
+      "onchain_wallet_balance": "16043940.125",
+      "wallet_breakdown": "16043940.125"
+      
+    },
+      "asset_id": "ANIME",
+      "reserve_ratio": "101.13",
+      "net_account_balance": "834649835.672",
+      "onchain_wallet_balance": "844047024.908",
+      "wallet_breakdown": "844047024.908"
+      
+    },
+      "asset_id": "ZKC",
+      "reserve_ratio": "102.37",
+      "net_account_balance": "86241218.584",
+      "onchain_wallet_balance": null,
+      "wallet_breakdown": null
+      
+),
+  "wallet_audit": {
+    "wallet_type": [
+      "HOT_WALLET",
+      "COLD_WALLET",
+      "CUSTODY_WALLET",
+      "CONTRACT_WALLET"
+
+  ),
+    "wallet_address": null,
+    "network": null,
+    "chain_id": null,
+    "token_contract": null,
+    "transaction_hash": null,
+    "block_height": null,
+    "verification_status": "PENDING"
+
+),
+  "audit": {
+    "total_asset_records": 10,
+    "complete_balance_records": 9,
+    "incomplete_balance_records": 1,
+    "reserve_calculation": "ENABLED",
+    "onchain_verification": "PENDING",
+    "wallet_verification": "PENDING",
+    "signature_verification": "PENDING"
+
+),
+  Python — Reserve Ratio Calculation Engine
+
+  ),
+    from decimal import Decimal, ROUND_HALF_UP
+import json
+
+ASSETS = [
+    {  
+    },
+        "asset_id": "POWR",
+        "ratio": "100.01",
+        "net": "54607030.386",
+        "onchain": "54612536.876",
+        "wallet": "54612536.876"
+
+    },
+        "asset_id": "LA",
+        "ratio": "101.52",
+        "net": "53572100.094",
+        "onchain": "54383938.613",
+        "wallet": "54383938.613"
+
+    },
+        "asset_id": "NEWT",
+        "ratio": "105.59",
+        "net": "60157828.109",
+        "onchain": "63521411.736",
+        "wallet": "63521411.736"
+
+    },
+        "asset_id": "RE",
+        "ratio": "104.93",
+        "net": "9210560.052",
+        "onchain": "9664933.690",
+        "wallet": "9664933.690"
+
+    },
+        "asset_id": "TREE",
+        "ratio": "102.35",
+        "net": "72349761.118",
+        "onchain": "74049221.106",
+        "wallet": "74049221.106"
+
+    },
+        "asset_id": "BLUR",
+        "ratio": "100.42",
+        "net": "503050913.346",
+        "onchain": "505174547.957",
+        "wallet": "505174547.957"
+
+    },
+        "asset_id": "RARE",
+        "ratio": "101.09",
+        "net": "194877796.727",
+        "onchain": "197008163.437",
+        "wallet": "197008163.437"
+
+    },
+        "asset_id": "GTC",
+        "ratio": "100.32",
+        "net": "15992080.347",
+        "onchain": "16043940.125",
+        "wallet": "16043940.125"
+
+    },
+        "asset_id": "ANIME",
+        "ratio": "101.13",
+        "net": "834649835.672",
+        "onchain": "844047024.908",
+        "wallet": "844047024.908"
+
+    },
+        "asset_id": "ZKC",
+        "ratio": "102.37",
+        "net": "86241218.584",
+        "onchain": None,
+        "wallet": None
+
+),
+  results = []
+
+total_net = Decimal("0")
+total_onchain = Decimal("0")
+complete_records = 0
+
+for asset in ASSETS:
+
+    net = Decimal(asset["net"])
+    ratio_reported = Decimal(asset["ratio"])
+
+    onchain = (
+        Decimal(asset["onchain"])
+        if asset["onchain"] is not None
+        else None
+  
+  ),
+    wallet = (
+        Decimal(asset["wallet"])
+        if asset["wallet"] is not None
+        else None
+    
+  ),
+    if onchain is not None:
+
+        calculated_ratio = (
+            onchain / net * Decimal("100")
+       
+      ),
+        difference = onchain - net
+
+        total_net += net
+        total_onchain += onchain
+        complete_records += 1
+
+        calculated_ratio = calculated_ratio.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        
+      ),
+        status = (
+            "ABOVE_100_PERCENT"
+            if calculated_ratio >= Decimal("100")
+            else "BELOW_100_PERCENT"
+
+  ),
+    else:
+        calculated_ratio = None
+        difference = None
+        status = "INCOMPLETE_DATA"
+
+    results.append({
+        "asset_id": asset["asset_id"],
+        "reported_ratio": str(ratio_reported),
+        "calculated_ratio": (
+            str(calculated_ratio)
+            if calculated_ratio is not None
+            else None
+
+        ),
+          "net_account_balance": str(net),
+        "onchain_wallet_balance": (
+            str(onchain) if onchain is not None else None
+        ),
+          "wallet_breakdown": (
+            str(wallet) if wallet is not None else None
+        ),
+          "asset_difference": (
+            str(difference) if difference is not None else None
+        ),
+          "status": status
+    },
+      if total_net > 0:
+    weighted_ratio = (
+        total_onchain / total_net * Decimal("100")
+    ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+else:
+    weighted_ratio = Decimal("0")
+
+output = {
+    "project": "ETPC",
+    "document_id": "PR22NOV22",
+    "module": "PROOF_OF_RESERVE",
+    "asset_count": len(results),
+    "complete_records": complete_records,
+    "incomplete_records": len(results) - complete_records,
+    "total_net_balance": str(total_net),
+    "total_onchain_balance": str(total_onchain),
+    "total_difference": str(total_onchain - total_net),
+    "weighted_reserve_ratio": str(weighted_ratio),
+    "assets": results
+
+    print(json.dumps(output, indent=4))
+
+),
+  FastAPI — API system for Reserve and Wallet
+
+     ),
+       Method===Endpoint===Details
+GET/api/v1/reserve=All=Reserve=Information
+GET/api/v1/reserve/{asset_id}=Reserve=by=asset
+GET/api/v1/net-balances=Net=Account=Balances
+GET/api/v1/onchain-balances=Onchain=Wallet=Balance
+GET/api/v1/wallet-breakdown=Wallet=Breakdown
+GET/api/v1/audit/summary=Audit=Summary
+
+),
+  API example:
+
+     ),
+       from fastapi import FastAPI, HTTPException
+from decimal import Decimal
+
+app = FastAPI(
+    title="ETPC Proof of Reserve API",
+    version="1.2.0",
+    description="Asset Reserve and Wallet Balance Audit"
+
+),
+  ASSETS = {
+    item["asset_id"]: item
+    for item in ASSETS
+
+),
+  @app.get("/api/v1/reserve")
+def get_all_reserves():
+    return {
+        "project": "ETPC",
+        "module": "PROOF_OF_RESERVE",
+        "assets": list(ASSETS.values())
+
+ ),
+   @app.get("/api/v1/reserve/{asset_id}")
+def get_asset_reserve(asset_id: str):
+
+    asset_id = asset_id.upper()
+
+    if asset_id not in ASSETS:
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found"
+       
+  ),
+    item = ASSETS[asset_id]
+
+    net = Decimal(item["net"])
+    onchain = (
+        Decimal(item["onchain"])
+        if item["onchain"] is not None
+        else None
+  
+  ),
+    if onchain is None:
+        return {
+            "asset_id": asset_id,
+            "status": "INCOMPLETE_DATA",
+            "net_account_balance": str(net),
+            "onchain_wallet_balance": None
+
+  ),      
+    ratio = onchain / net * Decimal("100")
+
+    return {
+        "asset_id": asset_id,
+        "net_account_balance": str(net),
+        "onchain_wallet_balance": str(onchain),
+        "reserve_ratio": str(
+            ratio.quantize(Decimal("0.01"))
+      ),
+        "difference": str(onchain - net),
+        "status": "CALCULATED"
+    
+ ),
+   @app.get("/api/v1/net-balances")
+def get_net_balances():
+    return {
+        asset_id: item["net"]
+        for asset_id, item in ASSETS.items()
+    
+),
+  @app.get("/api/v1/onchain-balances")
+def get_onchain_balances():
+    return {
+        asset_id: item["onchain"]
+        for asset_id, item in ASSETS.items()
+
+ ),
+   @app.get("/api/v1/wallet-breakdown")
+def get_wallet_breakdown():
+    return {
+        asset_id: item["wallet"]
+        for asset_id, item in ASSETS.items()
+
+ ),
+   @app.get("/api/v1/audit/summary")
+def audit_summary():
+
+    complete = sum(
+        1 for item in ASSETS.values()
+        if item["onchain"] is not None
+
+  ),
+    return {
+        "project": "ETPC",
+        "document_id": "PR22NOV22",
+        "total_assets": len(ASSETS),
+        "complete_records": complete,
+        "incomplete_records": len(ASSETS) - complete,
+        "blockchain_verification": "PENDING"
+    
+),
+  Blockchain Wallet Verification Parameters
+
+),
+  "project": "ETPC",
+  "module": "BLOCKCHAIN_WALLET_VERIFICATION",
+  "document_id": "PR22NOV22",
+
+  "wallet_configuration": {
+    "wallet_categories": [
+      "HOT_WALLET",
+      "COLD_WALLET",
+      "CUSTODY_WALLET",
+      "CONTRACT_WALLET"
+
+  ),
+    "wallet_parameters": {
+      "asset_id": null,
+      "network_name": null,
+      "chain_id": null,
+      "wallet_address": null,
+      "token_contract_address": null,
+      "token_decimals": null,
+      "wallet_balance": null,
+      "block_height": null,
+      "transaction_hash": null,
+      "rpc_endpoint": null,
+      "explorer_url": null
+
+    },
+      "verification": {
+      "balance_check": true,
+      "contract_check": true,
+      "transaction_check": true,
+      "block_confirmation": true,
+      "proof_of_reserve": "PENDING",
+      "verification_status": "NOT_VERIFIED"
+
+),
+  Reserve Ratio Validation
+
+   ),
+     Reserve Ratio ≥ 100%	ABOVE_THRESHOLD
+Reserve Ratio < 100%	BELOW_THRESHOLD
+No Onchain Balance INCOMPLETE_DATA
+Net Balance is incorrect INVALID_DATA
+Wallet does not match the BALANCE_MISMATCH information
+Blockchain verification ONCHAIN_VERIFIED 
+
+   ),
+     Entire ETPC system structure
+
+),
+  ETPC/
+│
+├── README.md
+│
+├── config/
+│   ├── project.json
+│   ├── network.json
+│   └── reserve_parameters.json
+│
+├── assets/
+│   ├── asset_registry.json
+│   ├── net_account_balances.json
+│   ├── onchain_wallet_balance.json
+│   └── wallet_breakdown.json
+│
+├── engine/
+│   ├── reserve_calculation.py
+│   ├── balance_validation.py
+│   └── asset_difference.py
+│
+├── api/
+│   ├── main.py
+│   ├── reserve_api.py
+│   └── wallet_api.py
+│
+├── blockchain/
+│   ├── rpc_provider.py
+│   ├── token_contract.py
+│   ├── wallet_verification.py
+│   └── transaction_audit.py
+│
+└── audit/
+    ├── reserve_report.json
+    ├── verification_log.json
+    └── signature_record.json
+
+Summary of this data set
+- Total assets: 10 List
+- Items with complete total data: 9 List
+- Missing data: ZKC
+- Reserve Ratio calculation system: Supported
+- Net Account Balance system: Supported
+- Onchain Wallet Balance system: Supported
+- Wallet Breakdown system: Supported
+- Blockchain Verification system: waiting for actual connection data
