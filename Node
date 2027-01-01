@@ -1,0 +1,30 @@
+• Format: <Pubkey>@<IP_or_Onion>:<Port>
+
+Using LND (lncli)
+
+bash
+lncli connect 039174f846626c6053ba80f5443d0db33da384f1dde135bf7080ba1eec465019c3@<HOST>:<PORT>
+Use code with caution.
+
+Using Core Lightning (lightning-cli)
+
+bash
+lightning-cli connect 039174f846626c6053ba80f5443d0db33da384f1dde135bf7080ba1eec465019c3 <HOST> <PORT>
+Use code with caution.
+
+
+. Using the On-Chain Address (bc1q...)
+
+Because the Lightning Network separates peer connections from on-chain Bitcoin addresses, you do not "bind" an external address during the connect command. Depending on your goal, use the address in one of these ways:
+• To Fund Your Node (Open a Channel):
+	1. Generate a deposit address directly inside your Lightning node (e.g., lncli newaddress p2wkh).
+	2. Send BTC from your bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6 wallet to your node's address.
+	3. Open a channel to the connected peer:bash
+lncli openchannel --node_key=039174f846626c6053ba80f5443d0db33da384f1dde135bf7080ba1eec465019c3 --local_amt=<AMOUNT_IN_SATS>
+Use code with caution.
+• To Withdraw or Close a Channel to That Address:
+	• Send on-chain funds:bash
+lncli sendcoins --addr=bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6 --amt=<AMOUNT_IN_SATS>
+Use code with caution.
+	• Close a channel directly to that address:bash
+lncli closechannel --funding_txid=<TXID> --output_index=<INDEX> --delivery_addr=bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6

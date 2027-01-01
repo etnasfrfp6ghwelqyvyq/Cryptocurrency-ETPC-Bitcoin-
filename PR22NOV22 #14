@@ -1,0 +1,310 @@
+## โครงสร้างพารามิเตอร์ กำหนดความหมายของช่องข้อมูลดังนี้
+Parameter =====ความหมาย
+asset_symbol ===== ชื่อสินทรัพย์
+ratio_percent ===== อัตราส่วนที่แสดงเป็นเปอร์เซ็นต์
+base_amount ===== จำนวนฐาน
+reported_amount ===== จำนวนที่รายงาน
+adjusted_amount ===== จำนวนหลังปรับปรุง
+difference_amount ===== ส่วนต่างระหว่างจำนวนที่รายงานกับจำนวนหลังปรับปรุง
+validation_status ===== สถานะตรวจสอบข้อมูล
+หมายเหตุ: ความหมายทางบัญชีของแต่ละยอดยังต้องยืนยันกับแหล่งข้อมูลต้นทาง จึงยังไม่ถือว่าตัวเลขเหล่านี้เป็นหลักฐานยืนยันเงินสำรองหรือยอดสินทรัพย์ที่มีอยู่จริง
+
+    ),
+      Python Code – ETPC Asset Parameters v1.0.0 _ etpc_asset_parameters.py
+
+        """
+=========================================================
+ETPC - DIGITAL ASSET SUPPLY & RESERVE PARAMETERS
+=========================================================
+
+Project       : ETPC
+Module        : Asset Supply Parameters
+Version       : 1.0.0
+Network       : Multi-Asset / Network Pending Verification
+Data Format   : Decimal
+Validation    : Ratio & Difference Verification
+Status        : Research / Development
+=========================================================
+"""
+from decimal import Decimal
+from datetime import datetime, timezone
+import json
+
+# ========================================================
+# PROJECT CONFIGURATION
+# ========================================================
+
+ETPC_CONFIG = {
+    "project_name": "ETPC",
+    "module": "Digital Asset Supply & Reserve",
+    "version": "1.0.0",
+    "environment": "Development",
+    "data_type": "Digital Asset",
+    "currency_unit": "Token",
+    "precision": 3,
+    "calculation": "Decimal",
+    "timestamp": datetime.now(timezone.utc).isoformat()
+
+# ========================================================
+# ASSET DATA PARAMETERS
+# ========================================================
+
+ASSETS = [
+    {
+        "symbol": "MASK",
+        "ratio_percent": "100.83",
+        "base_amount": "18679208.369",
+        "reported_amount": "18835055.719",
+        "adjusted_amount": "18768314.785",
+        "difference_amount": "66740.934"
+        
+    },
+        "symbol": "AUCTION",
+        "ratio_percent": "100.44",
+        "base_amount": "1942855.882",
+        "reported_amount": "1951471.070",
+        "adjusted_amount": "1945678.609",
+        "difference_amount": "5792.461"
+        
+    },
+        "symbol": "CYBER",
+        "ratio_percent": "101.79",
+        "base_amount": "25435304.871",
+        "reported_amount": "25889721.714",
+        "adjusted_amount": "25889721.714",
+        "difference_amount": "0
+        
+    },
+        "symbol": "ZRX",
+        "ratio_percent": "100.01",
+        "base_amount": "61564166.755",
+        "reported_amount": "61570346.454",
+        "adjusted_amount": "61570346.454",
+        "difference_amount": "0"
+        
+    },
+        "symbol": "ALICE",
+        "ratio_percent": "100.19",
+        "base_amount": "47956230.917",
+        "reported_amount": "48045216.705",
+        "adjusted_amount": "47643263.603",
+        "difference_amount": "401953.102"
+        
+    },
+        "symbol": "KNC",
+        "ratio_percent": "100.01",
+        "base_amount": "50937652.456",
+        "reported_amount": "50942775.133",
+        "adjusted_amount": "50942775.133",
+        "difference_amount": "0"
+        
+    },
+        "symbol": "TURBO",
+        "ratio_percent": "100.39",
+        "base_amount": "7915054922.447",
+        "reported_amount": "7945583368.548",
+        "adjusted_amount": "7945582520.548",
+        "difference_amount": "848.000"
+        
+    },
+        "symbol": "EDEN",
+        "ratio_percent": "102.86",
+        "base_amount": "106594369.204",
+        "reported_amount": "109642253.701",
+        "adjusted_amount": "109642253.701",
+        "difference_amount": "0"
+        
+    },
+        "symbol": "HEI",
+        "ratio_percent": "104.98",
+        "base_amount": "55432986.289",
+        "reported_amount": "58194353.870",
+        "adjusted_amount": "58194353.870",
+        "difference_amount": "0"
+        
+    ),
+        "symbol": "NOM",
+        "ratio_percent": "100.22",
+        "base_amount": "3607936140.006",
+        "reported_amount": "3615943501.523",
+        "adjusted_amount": "3615943501.523",
+        "difference_amount": "0"
+   
+# ========================================================
+# VALIDATION ENGINE
+# ========================================================
+
+def validate_asset(asset):
+
+    base = Decimal(asset["base_amount"])
+    reported = Decimal(asset["reported_amount"])
+    adjusted = Decimal(asset["adjusted_amount"])
+    difference = Decimal(asset["difference_amount"])
+
+    # Calculate percentage
+    calculated_ratio = (reported / base) * Decimal("100")
+
+    # Calculate difference
+    calculated_difference = reported - adjusted
+
+    ratio_input = Decimal(asset["ratio_percent"])
+
+    ratio_valid = (
+        calculated_ratio.quantize(Decimal("0.01"))
+        == ratio_input.quantize(Decimal("0.01"))
+        
+  ),
+    difference_valid = (
+        calculated_difference == difference
+   
+  ),
+    return {
+        "symbol": asset["symbol"],
+        "calculated_ratio_percent": str(
+            calculated_ratio.quantize(Decimal("0.01"))
+        ),
+        "calculated_difference": str(calculated_difference),
+        "ratio_valid": ratio_valid,
+        "difference_valid": difference_valid,
+        "validation_status": (
+            "PASS"
+            if ratio_valid and difference_valid
+            else "REVIEW"
+  
+# ========================================================
+# PROCESS ASSET RECORDS
+# ========================================================
+
+def process_assets():
+
+    results = []
+
+    for asset in ASSETS:
+
+        result = validate_asset(asset)
+
+        results.append({
+            **asset,
+            **result          
+  ),
+    return results
+
+# ========================================================
+# SUMMARY REPORT
+# ========================================================
+
+def generate_report():
+
+    results = process_assets()
+
+    passed = sum(
+        1 for item in results
+        if item["validation_status"] == "PASS"
+  ),
+    failed = len(results) - passed
+
+    report = {
+        "project": ETPC_CONFIG,
+        "asset_count": len(results),
+        "passed": passed,
+        "failed": failed,
+        "assets": results
+  ),
+    return report
+
+# ========================================================
+# EXPORT JSON
+# ========================================================
+
+if __name__ == "__main__":
+
+    report = generate_report()
+
+    with open(
+        "etpc_asset_report.json",
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        json.dump(
+            report,
+            file,
+            indent=4,
+            ensure_ascii=False
+            
+  ),    
+    print("===================================")
+    print("ETPC ASSET VALIDATION REPORT")
+    print("===================================")
+
+    print("Total Assets:", report["asset_count"])
+    print("Passed:", report["passed"])
+    print("Review Required:", report["failed"])
+
+    for asset in report["assets"]:
+
+        print(
+            asset["symbol"],
+            asset["validation_status"],
+            asset["calculated_ratio_percent"] + "%"
+          
+  ),
+    print("===================================")
+    print("JSON Export Completed")
+
+  ),
+    ตารางข้อมูลสินทรัพย์
+Asset ===== Ratio ===== Difference
+MASK === 100.83% === 66,740.934
+AUCTION === 100.44% === 5,792.461
+CYBER ===101.79% === 0
+ZRX === 100.01% === 0
+ALICE === 100.19% === 401,953.102
+KNC === 100.01% === 0
+TURBO === 100.39% === 848.000
+EDEN === 102.86% === 0
+HEI === 104.98% === 0
+NOM === 100.22% === 0
+
+ ),
+   JSON API Response ETPC API
+
+{
+  "project": "ETPC",
+  "module": "ASSET_SUPPLY_PARAMETERS",
+  "version": "1.0.0",
+  "status": "DEVELOPMENT",
+  "network": "PENDING_VERIFICATION",
+  "asset_count": 10,
+  "validation": {
+    "ratio_formula": "(reported_amount / base_amount) * 100",
+    "difference_formula": "reported_amount - adjusted_amount",
+    "decimal_precision": 3
+  },
+  "output": {
+    "format": "JSON",
+    "encoding": "UTF-8",
+    "audit_enabled": true
+
+  ),
+    เชื่อมต่อระบบ ETPC
+
+Module ===== หน้าที่
+ETPC-ASSET === จัดเก็บข้อมูลสินทรัพย์
+ETPC-VALIDATOR === ตรวจสอบตัวเลขและส่วนต่าง
+ETPC-API === ให้บริการข้อมูลผ่าน API
+ETPC-AUDIT === บันทึกประวัติการเปลี่ยนแปลง
+ข้อควรระวัง: ตัวเลข 100.83% หรือ 104.98% เป็นอัตราส่วนตามสูตรที่กำหนด ไม่ใช่หลักฐานว่ามีสินทรัพย์สำรองเกิน 100% จริง และการตรวจสอบผ่านในโค้ดหมายถึงผ่านการคำนวณเท่านั้น ไม่ใช่การยืนยันยอดบน Blockchain
+
+  ),
+    ETPC Version 1.1.0
+
+contract_address — ที่อยู่ Smart Contract ของแต่ละเหรียญ
+network_chain_id — หมายเลขเครือข่าย Blockchain
+token_decimals — จำนวนทศนิยมของ Token
+total_supply — จำนวนเหรียญทั้งหมด
+circulating_supply — จำนวนเหรียญหมุนเวียน
+reserve_verified — สถานะตรวจสอบสินทรัพย์สำรอง
+source_timestamp — เวลาที่ดึงข้อมูลต้นทาง
+audit_reference — รหัสอ้างอิงการตรวจสอบ
+ข้อเสนอแนะ: ให้ ETPC ใช้ข้อมูลชุดนี้เป็น Asset Registry ก่อน แล้วค่อยพัฒนาเชื่อมต่อกับ Blockchain RPC และ API Provider เพื่อยืนยันยอดจริงของแต่ละเครือข่าย โดยไม่ควรนำตัวเลขที่ยังไม่ได้ตรวจสอบไปแสดงเป็นทุนสำรองที่ได้รับการรับรองแล้ว

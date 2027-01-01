@@ -1,0 +1,408 @@
+ETPC Asset Reserve Verification – UID 1074549024 for recording asset data Check Reserve Ratio and calculate the difference between Net Account Balances and On-chain Wallet Balance, and separate Wallet Breakdown using Python and Decimal to maintain financial accuracy
+ETPC Asset Data Structure
+Asset​
+Reserve Ratio
+Net Account Balances
+On-chain Wallet Balance
+ZKP
+101.45%
+67,769,789.589
+68,753,658.222
+CFG
+100.28%
+33,311,969.737
+33,404,813.282
+AGLD
+101.22%
+12,859,998.937
+13,017,231.937
+BREV
+105.43%
+24,875,342.922
+26,227,290.254
+QKC
+100.02%
+654,498,531.956
+654,642,628.779
+BIGTIME
+101.53%
+269,247,697.504
+273,356,981.168
+CVC
+100.84%
+67,035,976.255
+67,602,231.123
+IQ
+100.10%
+1,514,015,045.096
+1,515,529,060.440
+BUSD
+103.42%
+459,109.107
+474,801.273
+Python Code – ETPC Asset Reserve System
+This code includes parameters and calculation details for every part.
+Writing
+"""
+==========================================================
+ PROJECT: ETPC ASSET RESERVE VERIFICATION
+ UID: 1074549024
+ NETWORK: DIGITAL ASSET RESERVE RECORD
+ VERSION: 1.0.0
+
+ PURPOSE:
+ 1. Store asset reserve information.
+ 2. Calculate reserve ratio.
+ 3. Calculate reserve difference.
+ 4. Record wallet breakdown.
+ 5. Generate JSON verification report.
+
+ TAGS:
+ #ETPC #Bitcoin #Binance #CryptoAsset
+ #AssetReserve #ReserveRatio #OnchainBalance
+ #WalletBreakdown #DigitalAssetVerification
+==========================================================
+"""
+
+from decimal import Decimal, ROUND_HALF_UP
+from dataclasses import dataclass, asdict
+from datetime import datetime, timezone
+import json
+
+# ========================================================
+# SYSTEM CONFIGURATION
+# ========================================================
+
+ETPC_CONFIG = {
+    "project": "ETPC",
+    "uid": "1074549024",
+    "asset_owner": "Phongphat Thawondee",
+    "system": "Asset Reserve Verification",
+    "version": "1.0.0",
+    "network": "Digital Asset Reserve Record",
+    "currency": "Multiple Assets",
+    "precision": 3,
+    "status": "INTERNAL_DATA_RECORD"
+
+# ========================================================
+# ASSET DATA MODEL
+# ========================================================
+
+@dataclass
+class AssetReserve:
+
+    symbol: str
+
+    reserve_ratio_reported: Decimal
+
+    net_account_balances: Decimal
+
+    onchain_wallet_balance: Decimal
+
+    wallet_balance: Decimal
+
+    wallet_breakdown: Decimal = Decimal("0")
+
+
+    # ----------------------------------------------------
+    # Calculate Reserve Ratio
+    # ----------------------------------------------------
+
+    def calculate_reserve_ratio(self):
+
+        if self.net_account_balances == 0:
+            return Decimal("0")
+
+        return (
+            self.onchain_wallet_balance
+            / self.net_account_balances
+        ) * Decimal("100")
+
+    # ----------------------------------------------------
+    # Calculate Reserve Difference
+    # ----------------------------------------------------
+
+    def calculate_difference(self):
+
+        return (
+            self.onchain_wallet_balance
+            - self.net_account_balances
+        
+    # ----------------------------------------------------
+    # Verify Wallet Breakdown
+    # ----------------------------------------------------
+
+    def calculate_wallet_difference(self):
+
+        return (
+            self.onchain_wallet_balance
+            - self.wallet_balance
+        
+    # ----------------------------------------------------
+    # Generate Asset Report
+    # ----------------------------------------------------
+
+    def generate_report(self):
+
+        calculated_ratio = self.calculate_reserve_ratio()
+
+        difference = self.calculate_difference()
+
+        wallet_difference = self.calculate_wallet_difference()
+
+        return {
+
+            "asset": self.symbol,
+
+            "reserve_ratio_reported": str(
+                self.reserve_ratio_reported
+            ),
+
+            "reserve_ratio_calculated": str(
+                calculated_ratio.quantize(
+                    Decimal("0.01"),
+                    rounding=ROUND_HALF_UP
+                )
+            ),
+
+            "net_account_balances": str(
+                self.net_account_balances
+            ),
+
+            "onchain_wallet_balance": str(
+                self.onchain_wallet_balance
+            ),
+
+            "wallet_balance": str(
+                self.wallet_balance
+            ),
+
+            "wallet_breakdown": str(
+                self.wallet_breakdown
+            ),
+
+            "reserve_difference": str(
+                difference
+            ),
+
+            "wallet_difference": str(
+                wallet_difference
+            ),
+
+            "ratio_check": (
+                "MATCH"
+                if abs(
+                    calculated_ratio
+                    - self.reserve_ratio_reported
+                ) < Decimal("0.01")
+                else "REVIEW"
+            ),
+
+            "data_status": "RECORDED"
+
+# ========================================================
+# ETPC ASSET DATABASE
+# ========================================================
+
+ASSETS = [
+
+    AssetReserve(
+        "ZKP",
+        Decimal("101.45"),
+        Decimal("67769789.589"),
+        Decimal("68753658.222"),
+        Decimal("68753658.222")
+    ),
+
+    AssetReserve(
+        "CFG",
+        Decimal("100.28"),
+        Decimal("33311969.737"),
+        Decimal("33404813.282"),
+        Decimal("33404813.282")
+    ),
+
+    AssetReserve(
+        "AGLD",
+        Decimal("101.22"),
+        Decimal("12859998.937"),
+        Decimal("13017231.937"),
+        Decimal("13017231.937")
+    ),
+
+    AssetReserve(
+        "BREV",
+        Decimal("105.43"),
+        Decimal("24875342.922"),
+        Decimal("26227290.254"),
+        Decimal("26227290.254")
+    ),
+
+    AssetReserve(
+        "QKC",
+        Decimal("100.02"),
+        Decimal("654498531.956"),
+        Decimal("654642628.779"),
+        Decimal("654642628.779")
+    ),
+
+    AssetReserve(
+        "BIGTIME",
+        Decimal("101.53"),
+        Decimal("269247697.504"),
+        Decimal("273356981.168"),
+        Decimal("273356981.168")
+    ),
+
+    AssetReserve(
+        "CVC",
+        Decimal("100.84"),
+        Decimal("67035976.255"),
+        Decimal("67602231.123"),
+        Decimal("67602231.123")
+    ),
+
+    AssetReserve(
+        "IQ",
+        Decimal("100.10"),
+        Decimal("1514015045.096"),
+        Decimal("1515529060.440"),
+        Decimal("1515529060.440")
+    ),
+
+    AssetReserve(
+        "BUSD",
+        Decimal("103.42"),
+        Decimal("459109.107"),
+        Decimal("474801.273"),
+        Decimal("472988.200"),
+        Decimal("1813.073")
+    
+# ========================================================
+# GENERATE ETPC VERIFICATION REPORT
+# ========================================================
+
+def generate_etpc_report():
+
+    report = {
+
+        "project": ETPC_CONFIG,
+
+        "report_id": "ETPC-RESERVE-1074549024",
+
+        "timestamp_utc": datetime.now(
+            timezone.utc
+        ).isoformat(),
+
+        "assets": [],
+
+        "summary": {
+
+            "asset_count": len(ASSETS),
+
+            "status": "INTERNAL_CALCULATION"
+       
+    for asset in ASSETS:
+
+        report["assets"].append(
+            asset.generate_report()
+        )
+
+    return report
+
+# ========================================================
+# SAVE JSON REPORT
+# ========================================================
+
+def save_report():
+
+    report = generate_etpc_report()
+
+    filename = "ETPC_ASSET_RESERVE_REPORT.json"
+
+    with open(
+        filename,
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        json.dump(
+            report,
+            file,
+            indent=4,
+            ensure_ascii=False
+        )
+
+    print("ETPC REPORT CREATED")
+
+    print("UID:", ETPC_CONFIG["uid"])
+
+    print("ASSETS:", len(ASSETS))
+
+    print("FILE:", filename)
+
+    return report
+
+
+# ========================================================
+# EXECUTION
+# ========================================================
+
+if __name__ == "__main__":
+
+    save_report()
+
+    print("\nETPC ASSET RESERVE VERIFICATION")
+
+    for asset in ASSETS:
+
+        report = asset.generate_report()
+
+        print("\nASSET:", report["asset"])
+
+        print(
+            "RESERVE RATIO:",
+            report["reserve_ratio_calculated"],
+            "%"
+        )
+
+        print(
+            "RESERVE DIFFERENCE:",
+            report["reserve_difference"]
+        )
+
+        print(
+            "WALLET BREAKDOWN:",
+            report["wallet_breakdown"]
+        )
+
+        print(
+            "STATUS:",
+            report["ratio_check"]
+        
+# ========================================================
+# END OF ETPC ASSET RESERVE SYSTEM
+# ========================================================
+Parameter details
+Parameter
+Meaning
+symbol
+Asset Name
+reserve_ratio_reported
+Backup ratio obtained from the source data
+net_account_balances
+Account Balance
+onchain_wallet_balance
+Reported assets on the network
+wallet_balance
+Wallet Balance
+wallet_breakdown
+Details of the Wallet balance components
+reserve_difference
+On-chain difference minus Net Account
+ratio_check
+Ratio check results
+4. Specific notes on BUSD
+BUSD data has more details: 
+Net Account Balances: 459,109.107 BUSD
+On-cha

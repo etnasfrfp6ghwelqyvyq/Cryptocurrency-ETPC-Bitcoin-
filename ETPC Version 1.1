@@ -1,0 +1,170 @@
+Module
+รายละเอียด
+สถานะเป้าหมาย
+RPC Node
+เชื่อมต่อ Bitcoin Core RPC
+Live
+Mainnet API
+เชื่อมต่อ Mempool.space API
+Live
+Address Verification
+ตรวจสอบรูปแบบและสถานะ Address
+Verified
+Ownership Proof
+รองรับการยืนยันด้วยลายเซ็น
+Verified
+UTXO Verification
+ตรวจสอบ UTXO จริง
+Verified
+Transaction
+ตรวจสอบ TXID
+Verified
+Confirmation
+ตรวจสอบจำนวน Confirmations
+Verified
+Block Hash
+ตรวจสอบ Block Hash กับเครือข่าย
+Verified
+BTC Balance
+ตรวจสอบยอด BTC ราย Address
+Verified
+Audit Log
+บันทึกประวัติแบบแก้ไขย้อนหลังไม่ได้
+Protected
+Supply
+แยกยอดภายในกับยอดที่ตรวจสอบบน Blockchain
+Reconciled
+3% Fee
+ระบบคำนวณและจัดทำรายการจัดสรร
+Pending Payment
+
+โครงสร้างการเชื่อมต่อ Bitcoin
+
+ETPC v1.1
+    |
+    |--- Bitcoin Mainnet
+    |
+    |--- Bitcoin Core RPC
+    |       |
+    |       |--- getblockchaininfo
+    |       |--- getblockhash
+    |       |--- getblock
+    |       |--- getrawtransaction
+    |       |--- gettxout
+    |
+    |--- Mempool.space API
+    |       |
+    |       |--- Address
+    |       |--- UTXO
+    |       |--- Transactions
+    |       |--- Balance
+    |       |--- Fees
+    |
+    |--- Verification Engine
+    |
+    |--- SQLite Database
+    |
+    |--- Audit System
+    |
+    |--- Blockchain Verification Report
+
+    Address และ UTXO
+
+    Bitcoin Address
+Address Type
+Confirmed Balance
+Unconfirmed Balance
+Total Received
+Total Sent
+UTXO Count
+UTXO Value
+Last Transaction
+Verification Timestamp
+
+Supply Verification
+
+ประเภท
+แหล่งข้อมูล
+Internal Supply
+ETPC Database
+Verified BTC Balance
+Bitcoin Mainnet
+ETPC Token Supply
+ระบบออกและจัดการ Token
+
+Audit Log
+{
+  "audit_id": "ETPC-AUDIT-000001",
+  "system": "ETPC",
+  "version": "1.1.0",
+  "network": "Bitcoin Mainnet",
+  "event": "ADDRESS_VERIFICATION",
+  "verification_status": "PENDING",
+  "timestamp": "2026-12-26T19:55:00+07:00",
+  "previous_hash": null,
+  "record_hash": null,
+  "integrity": "SHA256"
+}
+ระบบ 3% Fee
+
+Profit Calculation — คำนวณกำไรสุทธิของโครงการ
+Fee Allocation — จัดสรร 3% ของกำไรสุทธิตามรอบเดือนหรือปี
+Payment Verification — ตรวจสอบการจ่ายเงินจริงด้วย Transaction ID
+
+Blockchain Verification Report
+
+Project ID
+ETPC Version
+Blockchain Network
+RPC Connection Status
+API Provider
+Bitcoin Address
+Address Verification
+BTC Balance
+UTXO Details
+Transaction ID
+Confirmation Count
+Block Height
+Block Hash
+Verification Date
+Audit Record Hash
+Overall Verification Result
+สถานะรายงานควรแยกเป็น VERIFIED, UNVERIFIED, FAILED และ PENDING
+
+ลำดับการพัฒนา
+ผมเสนอให้ดำเนินการตามลำดับนี้
+ลำดับ
+งาน
+ความสำคัญ
+1
+เชื่อมต่อ Bitcoin Mainnet จริง
+สูงสุด
+2
+พัฒนา Address และ UTXO Verification
+สูงสุด
+3
+พัฒนา Transaction Verification
+สูงสุด
+4
+พัฒนา BTC Balance Reconciliation
+สูงสุด
+5
+พัฒนา Block Verification
+สูง
+6
+พัฒนา Immutable Audit Log
+สูง
+7
+พัฒนา Supply Management
+สูง
+8
+พัฒนา 3% Fee Allocation
+ปานกลาง
+9
+สร้าง PDF Verification Report
+สูง
+
+ETPC v1.1 ควรมีหลักการสำคัญคือ
+Internal Records ≠ Blockchain Verified Assets
+
+

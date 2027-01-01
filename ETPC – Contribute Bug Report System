@@ -1,0 +1,927 @@
+ได้ครับ ผมจะออกแบบ ETPC – Contribute Bug Report System สำหรับใช้ภายในโครงการ ETPC เท่านั้น โดยแยกจากระบบตรวจสอบ Bitcoin Mainnet และระบบจัดการสินทรัพย์
+เป้าหมายคือให้ผู้ร่วมพัฒนา (Contributors) สามารถแจ้งบั๊ก ส่งรายละเอียดปัญหา แนบข้อมูลทางเทคนิค ติดตามสถานะ และบันทึกประวัติการแก้ไขได้
+ETPC Contribute – Bug Report System
+Project: ETPC
+Module: Contributor Issue & Bug Tracking
+Version: 1.0.0
+Scope: ETPC Project Only
+Report Format: JSON / SQLite / Markdown
+Security: Audit Trail / Contributor Identification
+1. โครงสร้างรายงานบั๊ก
+กำหนดข้อมูลให้เป็นมาตรฐานเดียวกันทุกครั้งที่มีการแจ้งปัญหา
+Parameter
+รายละเอียด
+Bug ID
+หมายเลขรายงาน
+Project ID
+รหัสโครงการ ETPC
+Contributor ID
+รหัสผู้แจ้ง
+Module
+โมดูลที่พบปัญหา
+Bug Title
+หัวข้อปัญหา
+Description
+รายละเอียด
+Severity
+ระดับความรุนแรง
+Priority
+ลำดับความสำคัญ
+Environment
+สภาพแวดล้อม
+Reproduction Steps
+ขั้นตอนทำให้เกิดปัญหา
+Expected Result
+ผลลัพธ์ที่คาดหวัง
+Actual Result
+ผลลัพธ์ที่เกิดขึ้น
+Evidence
+หลักฐานประกอบ
+Assigned To
+ผู้รับผิดชอบ
+Status
+สถานะ
+Resolution
+วิธีแก้ไข
+Created At
+วันเวลาที่แจ้ง
+Updated At
+วันเวลาที่แก้ไขล่าสุด
+2. Bug Classification & Tags
+กำหนดแท็กให้ระบบสามารถแยกประเภทบั๊กได้โดยอัตโนมัติ
+Tag
+ประเภท
+ETPC_CORE
+ระบบหลัก ETPC
+ETPC_RPC
+Bitcoin RPC
+ETPC_API
+API Connection
+ETPC_ADDRESS
+Address Verification
+ETPC_UTXO
+UTXO Verification
+ETPC_TRANSACTION
+Transaction
+ETPC_SUPPLY
+Supply Management
+ETPC_AUDIT
+Audit Log
+ETPC_DATABASE
+SQLite Database
+ETPC_SECURITY
+Security
+ETPC_REPORT
+Report Generator
+ETPC_CONTRIBUTE
+Contributor System
+ระดับความรุนแรง
+CRITICAL — ระบบหลักหยุดทำงานหรือมีความเสี่ยงด้านความปลอดภัยร้ายแรง
+HIGH — ฟังก์ชันสำคัญทำงานผิดพลาด
+MEDIUM — ฟังก์ชันบางส่วนผิดปกติ
+LOW — ปัญหาทั่วไป
+INFO — ข้อเสนอแนะหรือข้อมูลเพิ่มเติม
+สถานะรายงาน
+OPEN
+UNDER_REVIEW
+CONFIRMED
+IN_PROGRESS
+FIXED
+VERIFIED
+CLOSED
+REJECTED
+DUPLICATE
+3. JSON Bug Report Schema
+ตัวอย่างข้อมูลรายงานมาตรฐานของ ETPC
+{
+  "project": {
+    "project_name": "ETPC",
+    "project_id": "ETPC-BTC-MAINNET-001",
+    "module": "CONTRIBUTE_BUG_REPORT",
+    "version": "1.0.0",
+    "scope": "ETPC_ONLY"
+  },
+  "bug_report": {
+    "bug_id": "ETPC-BUG-000001",
+    "contributor_id": "ETPC-CONTRIB-0001",
+    "title": "Bitcoin RPC Connection Failure",
+    "description": "ระบบไม่สามารถเชื่อมต่อ Bitcoin Core RPC ได้",
+    "module": "BITCOIN_RPC",
+    "severity": "HIGH",
+    "priority": "P1",
+    "environment": "MAINNET",
+    "reproduction_steps": [
+      "เปิด ETPC",
+      "เรียกใช้งาน Bitcoin RPC",
+      "ตรวจสอบ Connection Response"
+    ],
+    "expected_result": "RPC connection successful",
+    "actual_result": "Connection timeout",
+    "evidence": [],
+    "status": "OPEN",
+    "assigned_to": null,
+    "resolution": null,
+    "tags": [
+      "ETPC",
+      "ETPC_CONTRIBUTE",
+      "ETPC_RPC",
+      "BUG_REPORT",
+      "HIGH_PRIORITY"
+  
+4. Python Backend – ETPC Bug Report API
+ใช้ Python + FastAPI + SQLite โดยมีฟังก์ชันดังนี้
+สร้างรายงานบั๊ก
+สร้าง Bug ID อัตโนมัติ
+ค้นหารายงาน
+ดูรายละเอียดรายงาน
+เปลี่ยนสถานะ
+มอบหมายผู้รับผิดชอบ
+บันทึกประวัติทุกการเปลี่ยนแปลง
+สร้าง Hash สำหรับตรวจสอบความสมบูรณ์ของ Audit Log
+ส่งออก JSON
+ไฟล์ etpc_contribute.py
+import os
+import json
+import sqlite3
+import hashlib
+import secrets
+
+from datetime import datetime, timezone
+from contextlib import contextmanager
+from typing import Optional, List
+
+from fastapi import FastAPI, HTTPException, Header
+from pydantic import BaseModel, Field
+
+# =====================================================
+# ETPC CONTRIBUTOR BUG REPORT SYSTEM
+# Version: 1.0.0
+# Scope: ETPC PROJECT ONLY
+# =====================================================
+
+PROJECT_ID = "ETPC-BTC-MAINNET-001"
+PROJECT_NAME = "ETPC"
+VERSION = "1.0.0"
+
+DATABASE = os.getenv("ETPC_BUG_DB", "etpc_contribute.db")
+API_KEY = os.getenv("ETPC_BUG_API_KEY")
+
+app = FastAPI(
+    title="ETPC Contribute Bug Report API",
+    description="Internal bug reporting system for ETPC",
+    version=VERSION
+
+# =====================================================
+# CONFIGURATION
+# =====================================================
+
+SEVERITIES = [
+    "CRITICAL",
+    "HIGH",
+    "MEDIUM",
+    "LOW",
+    "INFO"
+
+PRIORITIES = [
+    "P0",
+    "P1",
+    "P2",
+    "P3"
+    
+STATUSES = [
+    "OPEN",
+    "UNDER_REVIEW",
+    "CONFIRMED",
+    "IN_PROGRESS",
+    "FIXED",
+    "VERIFIED",
+    "CLOSED",
+    "REJECTED",
+    "DUPLICATE"
+
+MODULE_TAGS = {
+    "CORE": "ETPC_CORE",
+    "RPC": "ETPC_RPC",
+    "API": "ETPC_API",
+    "ADDRESS": "ETPC_ADDRESS",
+    "UTXO": "ETPC_UTXO",
+    "TRANSACTION": "ETPC_TRANSACTION",
+    "SUPPLY": "ETPC_SUPPLY",
+    "AUDIT": "ETPC_AUDIT",
+    "DATABASE": "ETPC_DATABASE",
+    "SECURITY": "ETPC_SECURITY",
+    "REPORT": "ETPC_REPORT",
+    "CONTRIBUTE": "ETPC_CONTRIBUTE"
+
+# =====================================================
+# DATABASE
+# =====================================================
+
+@contextmanager
+def database():
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row
+
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+def initialize_database():
+
+    with database() as db:
+
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS bug_reports (
+            bug_id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL,
+            contributor_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL,
+            module TEXT NOT NULL,
+            severity TEXT NOT NULL,
+            priority TEXT NOT NULL,
+            environment TEXT NOT NULL,
+            reproduction_steps TEXT,
+            expected_result TEXT,
+            actual_result TEXT,
+            evidence TEXT,
+            status TEXT NOT NULL,
+            assigned_to TEXT,
+            resolution TEXT,
+            tags TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        """)
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS bug_audit (
+            audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            bug_id TEXT NOT NULL,
+            event_type TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            event_data TEXT NOT NULL,
+            previous_hash TEXT,
+            record_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        """)
+        db.execute("""
+        CREATE INDEX IF NOT EXISTS idx_bug_status
+        ON bug_reports(status)
+        """)
+        db.execute("""
+        CREATE INDEX IF NOT EXISTS idx_bug_module
+        ON bug_reports(module)
+        """)
+        db.execute("""
+        CREATE INDEX IF NOT EXISTS idx_bug_contributor
+        ON bug_reports(contributor_id)
+        """)
+initialize_database()
+
+# =====================================================
+# SECURITY
+# =====================================================
+
+def authorize(x_api_key: Optional[str]):
+
+    if not API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="API key is not configured"
+  )
+    if not x_api_key or not secrets.compare_digest(
+        x_api_key, API_KEY
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized"
+        
+# =====================================================
+# AUDIT HASH CHAIN
+# =====================================================
+
+def calculate_hash(data):
+
+    canonical = json.dumps(
+        data,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False
+    )
+    return hashlib.sha256(
+        canonical.encode("utf-8")
+    ).hexdigest()
+
+def write_audit(
+    db,
+    bug_id,
+    event_type,
+    actor,
+    event_data
+  )
+    previous = db.execute("""
+        SELECT record_hash
+        FROM bug_audit
+        ORDER BY audit_id DESC
+        LIMIT 1
+    """).fetchone()
+
+    previous_hash = (
+        previous["record_hash"] if previous else "GENESIS"
+    )
+    timestamp = datetime.now(
+        timezone.utc
+    ).isoformat()
+
+    record = {
+        "bug_id": bug_id,
+        "event_type": event_type,
+        "actor": actor,
+        "event_data": event_data,
+        "previous_hash": previous_hash,
+        "created_at": timestamp
+    }
+    record_hash = calculate_hash(record)
+
+    db.execute("""
+        INSERT INTO bug_audit (
+            bug_id,
+            event_type,
+            actor,
+            event_data,
+            previous_hash,
+            record_hash,
+            created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, (
+        bug_id,
+        event_type,
+        actor,
+        json.dumps(event_data, ensure_ascii=False),
+        previous_hash,
+        record_hash,
+        timestamp
+  
+# =====================================================
+# INPUT MODEL
+# =====================================================
+
+class BugReport(BaseModel):
+
+    contributor_id: str = Field(
+        min_length=3,
+        max_length=100
+    )
+    title: str = Field(
+        min_length=5,
+        max_length=200
+    )
+    description: str = Field(
+        min_length=10
+    )
+    module: str
+
+    severity: str = "MEDIUM"
+
+    priority: str = "P2"
+
+    environment: str = "DEVELOPMENT"
+
+    reproduction_steps: List[str] = []
+
+    expected_result: Optional[str] = None
+
+    actual_result: Optional[str] = None
+
+    evidence: List[str] = []
+
+    tags: List[str] = []
+
+class BugUpdate(BaseModel):
+
+    actor: str
+
+    status: Optional[str] = None
+
+    assigned_to: Optional[str] = None
+
+    resolution: Optional[str] = None
+
+# =====================================================
+# CREATE BUG REPORT
+# =====================================================
+
+@app.post("/api/v1/bugs")
+def create_bug(
+    report: BugReport,
+    x_api_key: Optional[str] = Header(None)
+  )
+    authorize(x_api_key)
+
+    if report.severity not in SEVERITIES:
+        raise HTTPException(400, "Invalid severity")
+
+    if report.priority not in PRIORITIES:
+        raise HTTPException(400, "Invalid priority")
+
+    if report.module not in MODULE_TAGS:
+        raise HTTPException(400, "Invalid ETPC module")
+
+    bug_id = None
+    timestamp = datetime.now(timezone.utc).isoformat()
+
+    with database() as db:
+
+        last = db.execute("""
+            SELECT COUNT(*) AS total
+            FROM bug_reports
+        """).fetchone()
+
+        sequence = last["total"] + 1
+
+        bug_id = f"ETPC-BUG-{sequence:06d}"
+
+        tags = list(set(
+            report.tags + [
+                "ETPC",
+                "ETPC_CONTRIBUTE",
+                MODULE_TAGS[report.module],
+                "BUG_REPORT",
+                report.severity
+      )
+        db.execute("""
+        INSERT INTO bug_reports (
+            bug_id,
+            project_id,
+            contributor_id,
+            title,
+            description,
+            module,
+            severity,
+            priority,
+            environment,
+            reproduction_steps,
+            expected_result,
+            actual_result,
+            evidence,
+            status,
+            assigned_to,
+            resolution,
+            tags,
+            created_at,
+            updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            bug_id,
+            PROJECT_ID,
+            report.contributor_id,
+            report.title,
+            report.description,
+            report.module,
+            report.severity,
+            report.priority,
+            report.environment,
+            json.dumps(report.reproduction_steps),
+            report.expected_result,
+            report.actual_result,
+            json.dumps(report.evidence),
+            "OPEN",
+            None,
+            None,
+            json.dumps(tags),
+            timestamp,
+            timestamp
+      )
+        write_audit(
+            db,
+            bug_id,
+            "BUG_CREATED",
+            report.contributor_id,
+            {"status": "OPEN", "tags": tags}
+  )
+    return {
+        "project": PROJECT_NAME,
+        "project_id": PROJECT_ID,
+        "bug_id": bug_id,
+        "status": "OPEN",
+        "created_at": timestamp,
+        "tags": tags,
+        "message": "ETPC bug report created successfully"
+    
+# =====================================================
+# LIST BUG REPORTS
+# =====================================================
+
+@app.get("/api/v1/bugs")
+def list_bugs(
+    status: Optional[str] = None,
+    module: Optional[str] = None,
+    x_api_key: Optional[str] = Header(None)
+   )
+    authorize(x_api_key)
+
+    if status and status not in STATUSES:
+        raise HTTPException(400, "Invalid status")
+
+    if module and module not in MODULE_TAGS:
+        raise HTTPException(400, "Invalid module")
+
+    query = """
+        SELECT * FROM bug_reports
+        WHERE project_id = ?
+    """
+    params = [PROJECT_ID]
+
+    if status:
+        query += " AND status = ?"
+        params.append(status)
+
+    if module:
+        query += " AND module = ?"
+        params.append(module)
+
+    query += " ORDER BY created_at DESC"
+
+    with database() as db:
+        rows = db.execute(query, params).fetchall()
+
+    return {
+        "project": PROJECT_NAME,
+        "total": len(rows),
+        "reports": [dict(row) for row in rows]
+    
+# =====================================================
+# GET SINGLE BUG
+# =====================================================
+
+@app.get("/api/v1/bugs/{bug_id}")
+def get_bug(
+    bug_id: str,
+    x_api_key: Optional[str] = Header(None)
+  )
+    authorize(x_api_key)
+
+    with database() as db:
+
+        row = db.execute("""
+            SELECT *
+            FROM bug_reports
+            WHERE bug_id = ?
+            AND project_id = ?
+        """, (bug_id, PROJECT_ID)).fetchone()
+
+    if not row:
+        raise HTTPException(404, "Bug report not found")
+
+    return dict(row)
+
+# =====================================================
+# UPDATE BUG STATUS
+# =====================================================
+
+@app.patch("/api/v1/bugs/{bug_id}")
+def update_bug(
+    bug_id: str,
+    update: BugUpdate,
+    x_api_key: Optional[str] = Header(None)
+   )
+    authorize(x_api_key)
+
+    if update.status and update.status not in STATUSES:
+        raise HTTPException(400, "Invalid status")
+
+    with database() as db:
+
+        row = db.execute("""
+            SELECT *
+            FROM bug_reports
+            WHERE bug_id = ?
+            AND project_id = ?
+        """, (bug_id, PROJECT_ID)).fetchone()
+
+        if not row:
+            raise HTTPException(404, "Bug report not found")
+
+        changes = {}
+
+        if update.status is not None:
+            changes["status"] = update.status
+
+        if update.assigned_to is not None:
+            changes["assigned_to"] = update.assigned_to
+
+        if update.resolution is not None:
+            changes["resolution"] = update.resolution
+
+        if not changes:
+            raise HTTPException(400, "No changes provided")
+
+        timestamp = datetime.now(timezone.utc).isoformat()
+
+        fields = ", ".join(
+            f"{key} = ?" for key in changes
+        )
+        values = list(changes.values())
+        values.extend([timestamp, bug_id, PROJECT_ID])
+
+        db.execute(
+            f"""
+            UPDATE bug_reports
+            SET {fields}, updated_at = ?
+            WHERE bug_id = ? AND project_id = ?
+            """,
+            values
+       )
+        write_audit(
+            db,
+            bug_id,
+            "BUG_UPDATED",
+            update.actor,
+            changes
+    )
+    return {
+        "bug_id": bug_id,
+        "updated_fields": changes,
+        "status": changes.get("status", row["status"]),
+        "updated_at": timestamp,
+        "message": "Bug report updated"
+    
+# =====================================================
+# AUDIT HISTORY
+# =====================================================
+
+@app.get("/api/v1/bugs/{bug_id}/audit")
+def get_audit(
+    bug_id: str,
+    x_api_key: Optional[str] = Header(None)
+  )
+    authorize(x_api_key)
+
+    with database() as db:
+
+        rows = db.execute("""
+            SELECT *
+            FROM bug_audit
+            WHERE bug_id = ?
+            ORDER BY audit_id ASC
+        """, (bug_id,)).fetchall()
+
+    return {
+        "bug_id": bug_id,
+        "audit_count": len(rows),
+        "audit_history": [dict(row) for row in rows]
+  
+# =====================================================
+# VERIFY AUDIT HASH CHAIN
+# =====================================================
+
+@app.get("/api/v1/audit/verify")
+def verify_audit(
+    x_api_key: Optional[str] = Header(None)
+  )
+    authorize(x_api_key)
+
+    with database() as db:
+
+        rows = db.execute("""
+            SELECT *
+            FROM bug_audit
+            ORDER BY audit_id ASC
+        """).fetchall()
+
+    previous_hash = "GENESIS"
+
+    for row in rows:
+
+        event_data = json.loads(row["event_data"])
+
+        record = {
+            "bug_id": row["bug_id"],
+            "event_type": row["event_type"],
+            "actor": row["actor"],
+            "event_data": event_data,
+            "previous_hash": row["previous_hash"],
+            "created_at": row["created_at"]
+        }
+        expected_hash = calculate_hash(record)
+
+        if row["previous_hash"] != previous_hash:
+            return {
+                "integrity": "FAILED",
+                "failed_audit_id": row["audit_id"]
+        )
+        if expected_hash != row["record_hash"]:
+            return {
+                "integrity": "FAILED",
+                "failed_audit_id": row["audit_id"]
+       )
+        previous_hash = row["record_hash"]
+
+    return {
+        "project": PROJECT_NAME,
+        "integrity": "VERIFIED",
+        "total_audit_records": len(rows),
+        "last_hash": previous_hash
+    
+# =====================================================
+# EXPORT JSON
+# =====================================================
+
+@app.get("/api/v1/bugs/export/json")
+def export_bugs(
+    x_api_key: Optional[str] = Header(None)
+    
+    authorize(x_api_key)
+
+    with database() as db:
+
+        rows = db.execute("""
+            SELECT *
+            FROM bug_reports
+            WHERE project_id = ?
+            ORDER BY created_at ASC
+        """, (PROJECT_ID,)).fetchall()
+
+    return {
+        "project": PROJECT_NAME,
+        "project_id": PROJECT_ID,
+        "version": VERSION,
+        "exported_at": datetime.now(
+            timezone.utc
+        ).isoformat(),
+        "total_reports": len(rows),
+        "reports": [dict(row) for row in rows],
+        "tags": [
+            "ETPC",
+            "ETPC_CONTRIBUTE",
+            "BUG_EXPORT",
+            "JSON"
+
+# =====================================================
+# HEALTH CHECK
+# =====================================================
+
+@app.get("/health")
+def health():
+
+    return {
+        "service": "ETPC_CONTRIBUTE",
+        "version": VERSION,
+        "project_id": PROJECT_ID,
+        "status": "RUNNING",
+        "timestamp": datetime.now(
+            timezone.utc
+        ).isoformat()
+    }
+5. วิธีติดตั้งและเรียกใช้งาน
+ไฟล์ requirements.txt
+fastapi
+uvicorn
+pydantic
+ติดตั้ง:
+pip install -r requirements.txt
+กำหนด API Key:
+export ETPC_BUG_API_KEY="your-secure-secret"
+เปิดระบบ:
+uvicorn etpc_contribute:app --host 127.0.0.1 --port 8000
+หน้า API Documentation:
+http://127.0.0.1:8000/docs
+6. API Endpoint ทั้งหมด
+Method
+Endpoint
+หน้าที่
+GET
+/health
+ตรวจสอบระบบ
+POST
+/api/v1/bugs
+แจ้งบั๊กใหม่
+GET
+/api/v1/bugs
+ดูรายงานทั้งหมด
+GET
+/api/v1/bugs/{bug_id}
+ดูรายละเอียด
+PATCH
+/api/v1/bugs/{bug_id}
+อัปเดตสถานะ
+GET
+/api/v1/bugs/{bug_id}/audit
+ดูประวัติ
+GET
+/api/v1/audit/verify
+ตรวจสอบ Audit Hash
+GET
+/api/v1/bugs/export/json
+ส่งออก JSON
+ทุก Endpoint ที่จัดการข้อมูลต้องส่ง Header:
+X-API-Key: your-secure-secret
+7. ตัวอย่างการตอบกลับ
+เมื่อ Contributor แจ้งบั๊กสำเร็จ:
+{
+  "project": "ETPC",
+  "project_id": "ETPC-BTC-MAINNET-001",
+  "bug_id": "ETPC-BUG-000001",
+  "status": "OPEN",
+  "created_at": "2026-12-26T12:00:00Z",
+  "tags": [
+    "ETPC",
+    "ETPC_CONTRIBUTE",
+    "ETPC_RPC",
+    "BUG_REPORT",
+    "HIGH"
+  ],
+  "message": "ETPC bug report created successfully"
+}
+8. โครงสร้างโฟลเดอร์โครงการ
+ETPC/
+│
+├── app/
+│   ├── main.py
+│   │
+│   ├── contribute/
+│   │   ├── __init__.py
+│   │   ├── bug_report.py
+│   │   ├── audit.py
+│   │   ├── classification.py
+│   │   └── export.py
+│   │
+│   ├── database/
+│   │   └── etpc_contribute.db
+│   │
+│   └── models/
+│       └── bug_schema.py
+│
+├── reports/
+│   ├── bugs/
+│   ├── audit/
+│   └── exports/
+│
+├── requirements.txt
+├── .env
+├── .gitignore
+└── README.md
+9. ข้อกำหนดด้านความปลอดภัยที่ต้องเพิ่มก่อนใช้งานจริง
+จำกัดสิทธิ์ Contributor, Developer และ Administrator
+ไม่อนุญาตให้ Contributor แก้ไขหรือลบ Audit History
+ป้องกัน Bug ID ซ้ำเมื่อมีผู้แจ้งพร้อมกัน
+ตรวจสอบไฟล์แนบและจำกัดขนาดไฟล์
+สำรองฐานข้อมูลออกนอกเครื่อง
+เก็บ Audit Log ในระบบจัดเก็บแบบ Append-only ที่มีการควบคุมสิทธิ์เพิ่มเติม
+ข้อสังเกต: Hash Chain ในโค้ดเป็นระบบตรวจจับการเปลี่ยนแปลง ไม่ใช่ระบบที่ป้องกันผู้มีสิทธิ์เข้าถึงฐานข้อมูลจากการแก้ไขข้อมูลได้เด็ดขาด ควรเพิ่ม External Audit Storage เพื่อความน่าเชื่อถือ
+10. Final Project Specification
+project:
+  name: ETPC
+  module: CONTRIBUTOR_BUG_REPORT
+  version: 1.0.0
+  scope: ETPC_ONLY
+
+system:
+  framework: FastAPI
+  database: SQLite
+  language: Python
+  api_version: v1
+
+features:
+  - BUG_SUBMISSION
+  - BUG_TRACKING
+  - BUG_CLASSIFICATION
+  - SEVERITY_MANAGEMENT
+  - PRIORITY_MANAGEMENT
+  - CONTRIBUTOR_IDENTIFICATION
+  - ISSUE_ASSIGNMENT
+  - STATUS_TRACKING
+  - AUDIT_HASH_CHAIN
+  - JSON_EXPORT
+
+security:
+  api_key: REQUIRED
+  audit_integrity: SHA256
+  append_only_audit: REQUIRED
+  role_based_access: PLANNED
+
+report:
+  format:
+    - JSON
+    - MARKDOWN
+    - PDF
+    
+tags:
+  - ETPC
+  - ETPC_CONTRIBUTE
+  - BUG_TRACKING
+  - ISSUE_MANAGEMENT
+  - DEVELOPER_REPORT
+  - PROJECT_AUDIT
+
+release:
+  status: DEVELOPMENT
+  next_version: 1.1.0
+สรุป: ระบบนี้เป็นส่วนหนึ่งของ ETPC โดยเฉพาะ ไม่ใช่ระบบ Bug Tracking ทั่วไป และไม่ได้เชื่อมโยงกับการโอน BTC หรือการจัดสรร Token
+ขั้นต่อไปที่เหมาะสมคือรวมระบบนี้เข้ากับ ETPC v1.1 พร้อมสร้างหน้า Contributor Dashboard เพื่อให้ผู้ร่วมพัฒนาสามารถแจ้งบั๊กและติดตามผลการแก้ไขผ่านหน้าเว็บได้ครับ

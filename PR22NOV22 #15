@@ -1,0 +1,229 @@
+  ## Asset Parameter Configuration
+Project: ETPC-ASSET-REGISTRY
+Version: 1.0.0
+Data Format: JSON
+Asset Type: Digital Asset
+Network: Multi-Asset
+Calculation: Asset Ratio & Difference
+
+   ),
+     Asset Data Code
+
+```json
+{
+  "project": "ETPC-ASSET-REGISTRY",
+  "version": "1.0.0",
+  "document_id": "PR22NOV22",
+  "module": "ASSET_PARAMETER_REGISTRY",
+  "asset_type": "DIGITAL_ASSET",
+  "calculation_method": "RATIO_AND_DIFFERENCE",
+  "assets": [
+    {
+      "symbol": "CTSI",
+      "ratio_percent": 100.33,
+      "base_amount": 219301845.025,
+      "reported_amount": 220024612.679,
+      "verified_amount": 220024612.679,
+      "asset_difference": 0.000
+      
+    },
+      "symbol": "ZBT",
+      "ratio_percent": 102.32,
+      "base_amount": 81078911.351,
+      "reported_amount": 82959702.780,
+      "verified_amount": 82959702.780,
+      "asset_difference": 0.000
+      
+    },
+      "symbol": "SOPH",
+      "ratio_percent": 100.62,
+      "base_amount": 4845601857.803,
+      "reported_amount": 4875780748.093,
+      "verified_amount": 4875780748.093,
+      "asset_difference": 0.000
+      
+    },
+      "symbol": "OGN",
+      "ratio_percent": 100.51,
+      "base_amount": 224803671.502,
+      "reported_amount": 225961149.438,
+      "verified_amount": 225961149.438,
+      "asset_difference": 0.000
+      
+    },
+      "symbol": "CELR",
+      "ratio_percent": 100.17,
+      "base_amount": 2185697936.408,
+      "reported_amount": 2189377663.157,
+      "verified_amount": 2189377663.157,
+      "asset_difference": 0.000
+      
+    },
+      "symbol": "ANKR",
+      "ratio_percent": 100.48,
+      "base_amount": 1335737388.726,
+      "reported_amount": 1342107743.423,
+      "verified_amount": 1332268539.582,
+      "asset_difference": 9839203.841
+      
+    },
+      "symbol": "ILV",
+      "ratio_percent": 100.07,
+      "base_amount": 1796797.369,
+      "reported_amount": 1798004.049,
+      "verified_amount": 1798004.049,
+      "asset_difference": 0.000
+      
+    },
+      "symbol": "TLM",
+      "ratio_percent": 100.52,
+      "base_amount": 4258231516.334,
+      "reported_amount": 4280433590.866,
+      "verified_amount": 4280433590.866,
+      "asset_difference": 0.000
+      
+    },
+      "symbol": "ROBO",
+      "ratio_percent": 100.40,
+      "base_amount": 1184865157.503,
+      "reported_amount": 1189555806.150,
+      "verified_amount": 1189555806.150,
+      "asset_difference": 0.000
+    
+    },
+      "symbol": "AXL",
+      "ratio_percent": 101.10,
+      "base_amount": 113935889.811,
+      "reported_amount": 115191813.263,
+      "verified_amount": 115191813.263,
+      "asset_difference": 0.000
+
+ ),
+   Python Calculation Engine
+This code automatically calculates the percentage and difference between the Reported Amount and the Verified Amount.
+
+      ```python
+from decimal import Decimal
+
+ASSETS = [
+    {
+        "symbol": "CTSI",
+        "base": "219301845.025",
+        "reported": "220024612.679",
+        "verified": "220024612.679"
+
+    },
+        "symbol": "ZBT",
+        "base": "81078911.351",
+        "reported": "82959702.780",
+        "verified": "82959702.780"
+
+    },
+        "symbol": "SOPH",
+        "base": "4845601857.803",
+        "reported": "4875780748.093",
+        "verified": "4875780748.093"
+
+    },
+        "symbol": "OGN",
+        "base": "224803671.502",
+        "reported": "225961149.438",
+        "verified": "225961149.438"
+
+    },
+        "symbol": "CELR",
+        "base": "2185697936.408",
+        "reported": "2189377663.157",
+        "verified": "2189377663.157"
+
+    },
+        "symbol": "ANKR",
+        "base": "1335737388.726",
+        "reported": "1342107743.423",
+        "verified": "1332268539.582"
+
+    },
+        "symbol": "ILV",
+        "base": "1796797.369",
+        "reported": "1798004.049",
+        "verified": "1798004.049"
+
+    },
+        "symbol": "TLM",
+        "base": "4258231516.334",
+        "reported": "4280433590.866",
+        "verified": "4280433590.866"
+
+    },
+        "symbol": "ROBO",
+        "base": "1184865157.503",
+        "reported": "1189555806.150",
+        "verified": "1189555806.150"
+
+    },
+        "symbol": "AXL",
+        "base": "113935889.811",
+        "reported": "115191813.263",
+        "verified": "115191813.263"
+    
+def calculate_asset(asset):
+    base = Decimal(asset["base"])
+    reported = Decimal(asset["reported"])
+    verified = Decimal(asset["verified"])
+
+    ratio = (reported / base) * Decimal("100")
+    difference = reported - verified
+
+    return {
+        "symbol": asset["symbol"],
+        "ratio_percent": round(ratio, 2),
+        "base_amount": str(base),
+        "reported_amount": str(reported),
+        "verified_amount": str(verified),
+        "asset_difference": str(difference),
+        "status": (
+            "MATCHED" if difference == 0 else "RECONCILIATION_REQUIRED"
+       
+results = [calculate_asset(asset) for asset in ASSETS]
+
+for item in results:
+    print(item)
+```
+
+      ),
+        Summary table of asset differences
+
+Asset	Ratio	Asset Difference	Status
+CTSI===100.33%===0.000===MATCHED
+ZBT===102.32%====0.000===MATCHED
+SOPH===100.62%===0.000===MATCHED
+OGN===100.51%===0.000===MATCHED
+CER===100.17%===0.000===MATCHED
+ANKR===100.48%===9,839,203.841===RECONCILIATION
+ILV===100.07%===0.000====MATCHED
+TLM===100.52%===0.000===MATCHED
+ROBBERY===100.40%===0.000===MATCHED
+AXL===101.10%===0.000===MATCHED
+
+      ),
+        Asset Validation Requirements
+Add the following parameters for use in the ETPC system:
+
+Parameter	Description
+asset_id	Asset Identification Code
+symbol	Asset symbols
+base_amount	Number of Underlying Assets
+reported_amount	Number reported
+verified_amount	Number checked
+ratio_percent	Percentage ratio
+asset_difference	Number of differences
+validation_status	Inspection status
+network	Asset network
+timestamp	Data Recording Time
+transaction_hash	Hash Transaction Reference
+source_reference	Sources of information
+
+Important note: ANKR is the only transaction with a difference of 9,839,203.841 units, while the other items have a Reported Amount equal to the entire Verified Amount.
+
+This dataset is structured according to the numbers received. is not proof of holdings or reserves on the blockchain yet.
+    

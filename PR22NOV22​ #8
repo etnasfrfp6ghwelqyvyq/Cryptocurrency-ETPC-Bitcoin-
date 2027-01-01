@@ -1,0 +1,371 @@
+รายการสินทรัพย์ที่นำเข้า
+Asset	Reserve Ratio	Net Account Balances
+HOT	100.01%	48,182,907,099.21
+EURI	125.26%	14,444,036.598
+CHZ	101.60%	1,752,754,468.63
+GRT	100.39%	901,056,588.346
+ENS	100.17%	4,312,002.342
+USDS	104.44%	14,014,128.665
+TRB	100.01%	1,078,004.872
+JASMY	100.01%	4,475,678,319.484
+DEXE	100.35%	11,392,334.58
+APE	100.43%	188,082,760.174
+
+Python Source Code
+ไฟล์หลัก: etpc_asset_reserve_v5_1.py
+
+```python
+from decimal import Decimal, getcontext
+from datetime import datetime, timezone
+import json
+import hashlib
+
+# =====================================================
+# ETPC DIGITAL ASSET RESERVE REGISTRY
+# Version: 5.1.0
+# Module: Digital Asset Reserve Monitoring
+# =====================================================
+
+getcontext().prec = 50
+
+PROJECT = {
+    "project": "ETPC",
+    "project_name": "ETPC Digital Asset Reserve Registry",
+    "version": "5.1.0",
+    "record_type": "ASSET_RESERVE_SNAPSHOT",
+    "module": "Digital Asset Reserve Monitoring",
+    "network_scope": "Multi-Chain",
+    "storage_mode": "PRIVATE_BACKUP",
+    "data_mode": "DATA_STORAGE_ONLY",
+    "access_mode": "READ_ONLY",
+    "account_id": "1074549024",
+    "currency_unit": "NATIVE_ASSET",
+    "data_source": "USER_SUPPLIED_DATA",
+    "verification_status": "PENDING_EXTERNAL_VERIFICATION",
+    "transaction_enabled": False,
+    "transfer_enabled": False,
+    "withdrawal_enabled": False,
+    "onchain_execution": False,
+    "wallet_authorization": False
+
+# =====================================================
+# RAW ASSET DATA
+#
+# Format:
+# symbol,
+# reported_ratio,
+# net_account_balances,
+# onchain_wallet_balance,
+# component_1,
+# component_2
+#
+# Missing component_2 is represented by zero.
+# =====================================================
+
+RAW_ASSETS = [
+
+    (
+        "HOT",
+        "100.01",
+        "48182907099.21",
+        "48187736194.374",
+        "48187736194.374",
+        "0"
+    ),
+        "EURI",
+        "125.26",
+        "14444036.598",
+        "18093050.437",
+        "18093041.794",
+        "8.643"
+    ),
+        "CHZ",
+        "101.60",
+        "1752754468.63",
+        "1780767081.944",
+        "1779053913.505",
+        "1713168.439"
+    ),
+        "GRT",
+        "100.39",
+        "901056588.346",
+        "904566653.002",
+        "904566653.002",
+        "0"
+    ),
+        "ENS",
+        "100.17",
+        "4312002.342",
+        "4319504.068",
+        "4319504.068",
+        "0"
+    ),
+        "USDS",
+        "104.44",
+        "14014128.665",
+        "14636877.358",
+        "14636874.362",
+        "2.996"
+    ),
+        "TRB",
+        "100.01",
+        "1078004.872",
+        "1078116.581",
+        "1078116.581",
+        "0"
+    ),
+        "JASMY",
+        "100.01",
+        "4475678319.484",
+        "4476126634.268",
+        "4476126634.268",
+        "0"
+    ),
+        "DEXE",
+        "100.35",
+        "11392334.58",
+        "11432316.294",
+        "11353213.635",
+        "79102.659"
+    ),
+        "APE",
+        "100.43",
+        "188082760.174",
+        "188893330.705",
+        "188893330.705",
+        "0"
+   
+# =====================================================
+# DECIMAL CONVERSION
+# =====================================================
+
+def D(value):
+    return Decimal(str(value))
+
+# =====================================================
+# ASSET VALIDATION AND CALCULATION
+# =====================================================
+
+def process_asset(row):
+    (
+        symbol,
+        reported_ratio,
+        account_balance,
+        wallet_balance,
+        component_1,
+        component_2
+    ) = row
+
+    account = D(account_balance)
+    wallet = D(wallet_balance)
+    part_1 = D(component_1)
+    part_2 = D(component_2)
+
+    calculated_ratio = (
+        wallet / account * Decimal("100")
+        if account != 0 else Decimal("0")
+    )
+    difference = wallet - account
+
+    breakdown_total = part_1 + part_2
+
+    breakdown_match = breakdown_total == wallet
+
+    ratio_match = (
+        calculated_ratio.quantize(D("0.01"))
+        == D(reported_ratio).quantize(D("0.01"))
+    )
+    valid_balance = (
+        account >= 0
+        and wallet >= 0
+        and part_1 >= 0
+        and part_2 >= 0
+    )
+    if not valid_balance:
+        allocation_status = "INVALID_NEGATIVE_BALANCE"
+
+    elif breakdown_total > wallet:
+        allocation_status = "INVALID_OVER_ALLOCATION"
+
+    elif breakdown_total < wallet:
+        allocation_status = "PARTIALLY_ALLOCATED"
+
+    else:
+        allocation_status = "FULLY_ALLOCATED"
+
+    return {
+
+        "asset": symbol,
+
+        "asset_type": "DIGITAL_ASSET",
+
+        "reported_ratio": str(reported_ratio),
+
+        "calculated_ratio": str(
+            calculated_ratio.quantize(D("0.01"))
+  ),
+        "net_account_balances": str(account),
+
+        "onchain_wallet_balance": str(wallet),
+
+        "balance_difference": str(difference),
+
+
+        "wallet_breakdown": {
+
+            "component_1": str(part_1),
+
+            "component_2": str(part_2),
+
+            "total": str(breakdown_total)
+  },
+        "validation": {
+
+            "balance_non_negative": valid_balance,
+
+            "breakdown_match": breakdown_match,
+
+            "ratio_match_rounded": ratio_match,
+
+            "allocation_status": allocation_status
+
+     },
+        "verification_status": "PENDING_EXTERNAL_VERIFICATION",
+
+        "record_type": "ASSET_RESERVE_SNAPSHOT",
+
+        "access_mode": "READ_ONLY",
+
+        "transfer_enabled": False
+
+# =====================================================
+# GENERATE REGISTRY
+# =====================================================
+
+ASSET_RECORDS = [
+    process_asset(asset)
+    for asset in RAW_ASSETS
+
+# =====================================================
+# REGISTRY METADATA
+# =====================================================
+
+REGISTRY = {
+
+    "project": PROJECT,
+
+    "registry": {
+
+        "registry_name": "ETPC-ASSET-REGISTRY",
+
+        "registry_version": "5.1.0",
+
+        "record_category": "PRIVATE_ASSET_RESERVE",
+
+        "total_assets": len(ASSET_RECORDS),
+
+        "created_at": datetime.now(
+            timezone.utc
+        ).isoformat(),
+
+        "assets": ASSET_RECORDS
+
+# =====================================================
+# SHA-256 RECORD INTEGRITY
+# =====================================================
+
+def generate_hash(data):
+
+    payload = json.dumps(
+        data,
+        sort_keys=True,
+        separators=(",", ":")
+    )
+    return hashlib.sha256(
+        payload.encode("utf-8")
+    ).hexdigest()
+
+REGISTRY["registry"]["record_hash"] = generate_hash(
+    REGISTRY
+
+# =====================================================
+# EXPORT JSON
+# =====================================================
+
+OUTPUT_FILE = "ETPC_Asset_Reserve_V5_1.json"
+
+with open(
+    OUTPUT_FILE,
+    "w",
+    encoding="utf-8"
+) as file:
+
+    json.dump(
+        REGISTRY,
+        file,
+        indent=4,
+        ensure_ascii=False
+
+# =====================================================
+# SUMMARY REPORT
+# =====================================================
+
+print("=" * 65)
+print("ETPC DIGITAL ASSET RESERVE REGISTRY")
+print("VERSION 5.1.0")
+print("=" * 65)
+
+for asset in ASSET_RECORDS:
+
+    print(
+        f"{asset['asset']:8} | "
+        f"Reported: {asset['reported_ratio']}% | "
+        f"Calculated: {asset['calculated_ratio']}% | "
+        f"Status: {asset['validation']['allocation_status']}"
+    )
+    if not asset["validation"]["breakdown_match"]:
+        print("WARNING: WALLET BREAKDOWN MISMATCH")
+
+    if not asset["validation"]["ratio_match_rounded"]:
+        print("WARNING: REPORTED RATIO MISMATCH")
+
+print("-" * 65)
+
+print("TOTAL ASSETS:", len(ASSET_RECORDS))
+
+print("RECORD HASH:",
+      REGISTRY["registry"]["record_hash"])
+
+print("OUTPUT:", OUTPUT_FILE)
+
+print("MODE: PRIVATE BACKUP / READ ONLY")
+
+print("TRANSFER ENABLED: FALSE")
+
+print("ONCHAIN EXECUTION: FALSE")
+
+print("=" * 65)
+```
+รายละเอียดพารามิเตอร์
+Parameter	ความหมาย
+asset	สัญลักษณ์สินทรัพย์
+reported_ratio	อัตราสำรองตามข้อมูลต้นทาง
+calculated_ratio	อัตราสำรองที่คำนวณใหม่
+net_account_balances	ยอดบัญชี
+onchain_wallet_balance	ยอด Wallet ที่รายงาน
+component_1	องค์ประกอบยอด Wallet ชุดที่ 1
+component_2	องค์ประกอบยอด Wallet ชุดที่ 2
+balance_difference	ส่วนต่างระหว่าง Wallet กับบัญชี
+breakdown_match	ตรวจสอบผลรวมองค์ประกอบ
+ratio_match_rounded	ตรวจสอบอัตราสำรอง
+record_hash	SHA-256 สำหรับตรวจสอบความสมบูรณ์ของข้อมูล
+
+การตรวจสอบข้อมูล
+ระบบจะตรวจสอบ 3 ส่วนหลัก
+1. Reserve Ratio Validation — เปรียบเทียบเปอร์เซ็นต์ที่ได้รับกับเปอร์เซ็นต์ที่คำนวณจากยอด Wallet หารด้วยยอดบัญชี
+2. Wallet Breakdown Validation — ตรวจสอบว่า Component 1 + Component 2 เท่ากับยอด Wallet หรือไม่
+3. Record Integrity — สร้าง SHA-256 เพื่อใช้ตรวจสอบว่าข้อมูลใน Registry ถูกเปลี่ยนแปลงหรือไม่
+หมายเหตุ: ตัวเลขที่ไม่มีองค์ประกอบชุดที่สอง จะกำหนด component_2 = 0 และเก็บยอดทั้งหมดไว้ใน component_1 ตามรูปแบบข้อมูลเดิม ไม่ได้หมายความว่ามีการตรวจสอบยอดบน Blockchain แล้ว
+
+
+

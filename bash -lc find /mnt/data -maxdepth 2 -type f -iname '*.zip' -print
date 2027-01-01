@@ -1,0 +1,52 @@
+bash -lc cat > /mnt/data/etpc_test.py <<'PY'
+import argparse, ast, importlib.util, json, pathlib, subprocess, sys, urllib.request
+
+def main():
+    p=argparse.ArgumentParser(description='ETPC local read-only diagnostic')
+    p.add_argument('project', nargs='?', default='.')
+    p.add_argument('--network', action='store_true', help='Opt-in public Bitcoin API connectivity check')
+    a=p.parse_args(); root=pathlib.Path(a.project).resolve(); results=[]
+    def add(name,status,detail): results.append(dict(test=name,status=status,detail=detail)); print(f'[{status}] {name}: {detail}')
+    if not root.is_dir(): print('Project directory not found'); return 2
+    files=[f for f in root.rglob('*.py') if not any(x in {'.venv','venv','.git','site-packages'} for x in f.relative_to(root).parts)]
+    if not files: add('Python files','FAIL','No Python source files found')
+    else:
+        bad=[]
+        for f in files:
+            try: ast.parse(f.read_text(encoding='utf-8-sig'),filename=str(f))
+            except (SyntaxError,UnicodeError) as e: bad.append(f'{f.relative_to(root)}: {e}')
+        add('Python syntax','FAIL' if bad else 'PASS', '; '.join(bad[:15]) if bad else f'{len(files)} files parsed')
+    req=root/'requirements.txt'
+    if req.is_file():
+        lines=[x.strip() for x in req.read_text(encoding='utf-8-sig').splitlines() if x.strip() and not x.lstrip().startswith('#')]
+        add('Requirements file','PASS',f'{len(lines)} entries; installation not attempted')
+    else: add('Requirements file','SKIP','No root requirements.txt')
+    check=subprocess.run([sys.executable,'-m','pip','check'],capture_output=True,text=True,timeout=30)
+    add('Installed dependency consistency','PASS' if check.returncode==0 else 'FAIL',(check.stdout+check.stderr).strip()[:700])
+    entry=root/'main.py'
+    if entry.is_file():
+        try:
+            tree=ast.parse(entry.read_text(encoding='utf-8-sig'))
+            found=any(isinstance(n,(ast.Assign,ast.AnnAssign)) and any(isinstance(t,ast.Name) and t.id=='app' for t in (n.targets if isinstance(n,ast.Assign) else [n.target])) for n in ast.walk(tree))
+            add('FastAPI entrypoint','PASS' if found else 'SKIP','main.py defines app (static check only)' if found else 'main.py found, app assignment not detected')
+        except Exception as e: add('FastAPI entrypoint','FAIL',str(e))
+    else: add('FastAPI entrypoint','SKIP','No root main.py; nested entrypoint may exist')
+    indicators=[]
+    for f in files:
+        try:
+            txt=f.read_text(encoding='utf-8-sig').lower()
+            if any(k in txt for k in ['private_key','mnemonic','broadcast','send_raw_transaction']): indicators.append(str(f.relative_to(root)))
+        except UnicodeError: pass
+    add('Wallet-sensitive code review','REVIEW' if indicators else 'PASS',', '.join(indicators[:20]) if indicators else 'No keyword matches; not a security audit')
+    if a.network:
+        try:
+            with urllib.request.urlopen('https://mempool.space/api/blocks/tip/height',timeout=12) as response: value=response.read(64).decode().strip()
+            add('Public Bitcoin API','PASS' if value.isdigit() else 'FAIL',f'Block height response: {value}')
+        except Exception as e: add('Public Bitcoin API','FAIL',str(e))
+    else: add('Public Bitcoin API','SKIP','Use --network to opt in')
+    out=root/'etpc_test_report.json'; out.write_text(json.dumps({'project':str(root),'results':results},ensure_ascii=False,indent=2),encoding='utf-8')
+    print('Report:',out)
+    return 1 if any(r['status']=='FAIL' for r in results) else 0
+if __name__=='__main__': sys.exit(main())
+PY
+python -m py_compile /mnt/data/etpc_test.py && python /mnt/data/etpc_test.py /mnt/data

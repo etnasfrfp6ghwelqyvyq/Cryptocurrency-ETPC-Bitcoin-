@@ -1,0 +1,320 @@
+ETPC – Digital Asset Reserve #4
+Asset
+Reserve Ratio
+Net Account Balance
+RLUSD
+104.18%
+149,806,203.972
+BCH
+101.70%
+672,940.618
+XLM
+100.95%
+1,126,383,975.348
+HBAR
+100.51%
+2,411,806,948.020
+WLD
+100.01%
+427,514,329.720
+FET
+100.37%
+850,004,341.083
+LUNC
+100.27%
+2,111,358,270,253.800
+DOT
+100.87%
+142,593,108.612
+ARB
+100.07%
+795,175,893.111
+QNT
+100.01%
+629,854.156
+
+from decimal import Decimal
+from datetime import datetime, timezone
+import json
+import hashlib
+
+# ==========================================
+# ETPC DIGITAL ASSET RESERVE
+# VERSION 3 - ASSET EXTENSION
+# ==========================================
+
+PROJECT = {
+    "project_name": "ETPC",
+    "module": "Digital Asset Reserve",
+    "version": "3.1.0",
+    "asset_id": "iD1074549024",
+    "account_id": "1074549024",
+    "owner_reference": "Phongphat Thawondee",
+    "network": "Multi-Asset",
+    "mode": "READ_ONLY",
+    "private_keys_required": False,
+    "transaction_authorization": False,
+    "read_only_monitoring": True
+}
+
+# ==========================================
+# ASSET RESERVE DATABASE
+# ==========================================
+
+ASSETS = [
+
+    {
+        "symbol": "RLUSD",
+        "reserve_ratio": "104.18",
+        "net_account_balances": "149806203.972",
+        "onchain_wallet_balance": "156061502.074",
+        "component_1": "155391757.942",
+        "component_2": "669744.132"
+    {
+        "symbol": "BCH",
+        "reserve_ratio": "101.70",
+        "net_account_balances": "672940.618",
+        "onchain_wallet_balance": "684384.605",
+        "component_1": "684384.605",
+        "component_2": "0"
+    {
+        "symbol": "XLM",
+        "reserve_ratio": "100.95",
+        "net_account_balances": "1126383975.348",
+        "onchain_wallet_balance": "1137028601.884",
+        "component_1": "1137028601.884",
+        "component_2": "0"
+    {
+        "symbol": "HBAR",
+        "reserve_ratio": "100.51",
+        "net_account_balances": "2411806948.02",
+        "onchain_wallet_balance": "2424191361.292",
+        "component_1": "2424191361.292",
+        "component_2": "0"
+    {
+        "symbol": "WLD",
+        "reserve_ratio": "100.01",
+        "net_account_balances": "427514329.72",
+        "onchain_wallet_balance": "427557084.726",
+        "component_1": "426741306.917",
+        "component_2": "815777.809"
+    {
+        "symbol": "FET",
+        "reserve_ratio": "100.37",
+        "net_account_balances": "850004341.083",
+        "onchain_wallet_balance": "853152100.628",
+        "component_1": "850993423.148",
+        "component_2": "2158677.48"
+    {
+        "symbol": "LUNC",
+        "reserve_ratio": "100.27",
+        "net_account_balances": "2111358270253.80",
+        "onchain_wallet_balance": "2117097902872.096",
+        "component_1": "2117097902872.096",
+        "component_2": "0"
+    {
+        "symbol": "DOT",
+        "reserve_ratio": "100.87",
+        "net_account_balances": "142593108.612",
+        "onchain_wallet_balance": "143833962.309",
+        "component_1": "143732789.046",
+        "component_2": "101173.263"
+    {
+        "symbol": "ARB",
+        "reserve_ratio": "100.07",
+        "net_account_balances": "795175893.111",
+        "onchain_wallet_balance": "795733812.73",
+        "component_1": "794639287.117",
+        "component_2": "1094525.613"
+    {
+        "symbol": "QNT",
+        "reserve_ratio": "100.01",
+        "net_account_balances": "629854.156",
+        "onchain_wallet_balance": "629918.553",
+        "component_1": "628759.015",
+        "component_2": "1159.538"
+        
+# ==========================================
+# VALIDATION ENGINE
+# ==========================================
+
+def validate_asset(asset):
+
+    net = Decimal(asset["net_account_balances"])
+    onchain = Decimal(asset["onchain_wallet_balance"])
+
+    component_1 = Decimal(asset["component_1"])
+    component_2 = Decimal(asset["component_2"])
+
+    reported_ratio = Decimal(asset["reserve_ratio"])
+
+    calculated_ratio = (
+        onchain / net * Decimal("100")
+        if net > 0 else Decimal("0")
+    )
+    breakdown_total = component_1 + component_2
+
+    difference = onchain - breakdown_total
+
+    return {
+    
+        "symbol": asset["symbol"],
+
+        "reported_reserve_ratio":
+            str(reported_ratio),
+
+        "calculated_reserve_ratio":
+            str(calculated_ratio.quantize(
+                Decimal("0.01")
+            )),
+        "net_account_balances":
+            str(net),
+
+        "onchain_wallet_balance":
+            str(onchain),
+
+        "wallet_breakdown": {
+
+            "component_1": str(component_1),
+
+            "component_2": str(component_2),
+
+            "total": str(breakdown_total)
+        },
+        "reconciliation": {
+
+            "difference": str(difference),
+
+            "breakdown_match": difference == 0,
+
+            "ratio_match_rounded":
+                calculated_ratio.quantize(
+                    Decimal("0.01")
+                ) == reported_ratio,
+
+            "balance_valid": net >= 0 and onchain >= 0
+        },
+        "verification_status":
+            "PENDING_EXTERNAL_VERIFICATION"
+            
+# ==========================================
+# ETPC DATABASE GENERATOR
+# ==========================================
+
+def run_etpc():
+
+    results = []
+
+    for asset in ASSETS:
+
+        record = validate_asset(asset)
+
+        results.append(record)
+
+    output = {
+
+        "project": PROJECT,
+
+        "module": "ETPC Digital Asset Reserve",
+
+        "version": "3.1.0",
+
+        "record_type": "ASSET_RESERVE_SNAPSHOT",
+
+        "data_source": "USER_SUPPLIED_DATA",
+
+        "record_timestamp": datetime.now(
+            timezone.utc
+        ).isoformat(),
+
+        "asset_count": len(results),
+
+        "assets": results,
+
+        "security": {
+
+            "read_only": True,
+
+            "private_key_required": False,
+
+            "transaction_enabled": False,
+
+            "fund_transfer": False
+
+    return output
+
+
+# ==========================================
+# HASH GENERATOR
+# ==========================================
+
+def calculate_record_hash(data):
+
+    serialized = json.dumps(
+        data,
+        sort_keys=True,
+        separators=(",", ":")
+    
+    return hashlib.sha256(
+        serialized.encode("utf-8")
+    ).hexdigest()
+
+
+# ==========================================
+# EXPORT DATABASE
+# ==========================================
+
+if __name__ == "__main__":
+
+    database = run_etpc()
+
+    database["record_hash"] = calculate_record_hash(
+        database
+    
+    filename = "ETPC_Asset_Reserve_V3_1.json"
+
+    with open(filename, "w", encoding="utf-8") as file:
+
+        json.dump(
+            database,
+            file,
+            indent=4,
+            ensure_ascii=False
+        
+    print("ETPC DATABASE CREATED")
+
+    print("Asset Count:", len(ASSETS))
+
+    print("Account ID:", PROJECT["account_id"])
+
+    print("Asset ID:", PROJECT["asset_id"])
+
+    print("Version:", PROJECT["version"])
+
+    print("Export:", filename)
+
+    for asset in database["assets"]:
+
+        print(
+            asset["symbol"],
+            asset["calculated_reserve_ratio"],
+            asset["reconciliation"]["breakdown_match"]
+            
+        Parameter
+หน้าที่
+reserve_ratio
+อัตราส่วนสำรองที่ได้รับ
+net_account_balances
+ยอดบัญชี
+onchain_wallet_balance
+ยอดกระเป๋าที่รายงาน
+component_1
+องค์ประกอบยอดกระเป๋าส่วนที่ 1
+component_2
+องค์ประกอบยอดกระเป๋าส่วนที่ 2
+breakdown_match
+ตรวจสอบผลรวมองค์ประกอบ
+ratio_match_rounded
+ตรวจสอบอัตราส่วน
+record_hash
+SHA-256 สำหรับตรวจสอบความเปลี่ยนแปลงของข้อมูล

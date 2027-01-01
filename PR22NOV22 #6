@@ -1,0 +1,285 @@
+Asset
+Ratio
+Base Amount
+Total Amount
+Allocated
+BEAMX
+100.14%
+12,395,030,926.652
+12,411,798,339.742
+12,411,798,339.742
+PENDLE
+100.28%
+33,679,743.002
+33,772,861.686
+33,772,861.686
+APT
+100.18%
+97,270,702.190
+97,445,517.308
+97,445,517.308
+STRK
+100.26%
+1,239,233,255.087
+1,242,441,374.309
+1,242,441,374.309
+CRV
+100.27%
+209,201,086.738
+209,761,426.355
+209,761,426.355
+S
+100.19%
+1,184,388,750.818
+1,186,663,135.260
+1,175,328,168.270
+SENT
+101.60%
+1,279,171,561.231
+1,299,638,249.696
+1,299,638,249.696
+WLFI
+100.20%
+2,181,478,049.310
+2,185,777,301.893
+2,185,777,301.893
+LDO
+100.16%
+116,746,410.956
+116,937,058.601
+116,937,058.601
+PROM
+100.05%
+5,529,551.063
+5,532,500.928
+5,532,500.928
+
+Python — ETPC Asset Registry
+from decimal import Decimal
+from datetime import datetime, timezone
+from pathlib import Path
+import json
+
+# ==========================================
+# ETPC CONFIGURATION
+# ==========================================
+
+PROJECT_NAME = "ETPC"
+PROJECT_VERSION = "1.0.0"
+PROJECT_ID = "ETPC-ASSET-REGISTRY"
+
+DATA_CLASSIFICATION = "PRIVATE_BACKUP"
+OPERATION_MODE = "DATA_STORAGE_ONLY"
+
+ASSET_DATA = [
+    ("BEAMX", "100.14",
+     "12395030926.652", "12411798339.742",
+     "12411798339.742"),
+
+    ("PENDLE", "100.28",
+     "33679743.002", "33772861.686",
+     "33772861.686"),
+
+    ("APT", "100.18",
+     "97270702.190", "97445517.308",
+     "97445517.308"),
+
+    ("STRK", "100.26",
+     "1239233255.087", "1242441374.309",
+     "1242441374.309"),
+
+    ("CRV", "100.27",
+     "209201086.738", "209761426.355",
+     "209761426.355"),
+
+    ("S", "100.19",
+     "1184388750.818", "1186663135.260",
+     "1175328168.270"),
+
+    ("SENT", "101.60",
+     "1279171561.231", "1299638249.696",
+     "1299638249.696"),
+
+    ("WLFI", "100.20",
+     "2181478049.310", "2185777301.893",
+     "2185777301.893"),
+
+    ("LDO", "100.16",
+     "116746410.956", "116937058.601",
+     "116937058.601"),
+
+    ("PROM", "100.05",
+     "5529551.063", "5532500.928",
+     "5532500.928"),
+
+# ==========================================
+# ASSET PROCESSOR
+# ==========================================
+
+def process_asset(record):
+
+    symbol, ratio, base, total, allocated = record
+
+    base = Decimal(base)
+    total = Decimal(total)
+    allocated = Decimal(allocated)
+
+    unallocated = total - allocated
+
+    calculated_ratio = (
+        (total / base) * Decimal("100")
+        if base else Decimal("0")
+    )
+    return {
+        "asset": symbol,
+        "reported_ratio": ratio + "%",
+        "calculated_ratio": str(
+            calculated_ratio.quantize(Decimal("0.01"))
+        ) + "%",
+        "base_amount": str(base),
+        "total_amount": str(total),
+        "allocated_amount": str(allocated),
+        "unallocated_amount": str(unallocated),
+        "allocation_status": (
+            "FULLY_ALLOCATED"
+            if unallocated == 0
+            else "PARTIALLY_ALLOCATED"
+            if unallocated > 0
+            else "INVALID_OVER_ALLOCATION"
+        
+# ==========================================
+# ETPC DATABASE
+# ==========================================
+
+assets = [
+    process_asset(record)
+    for record in ASSET_DATA
+
+# ==========================================
+# VALIDATION
+# ==========================================
+
+for asset in assets:
+
+    if Decimal(asset["total_amount"]) < 0:
+        raise ValueError("Invalid total amount")
+
+    if Decimal(asset["allocated_amount"]) < 0:
+        raise ValueError("Invalid allocation")
+
+    if Decimal(asset["allocated_amount"]) > Decimal(
+        asset["total_amount"]
+    ):
+        raise ValueError(
+            f"Over allocation: {asset['asset']}"
+        
+# ==========================================
+# SUMMARY
+# ==========================================
+
+total_base = sum(
+    (Decimal(x["base_amount"]) for x in assets),
+    Decimal("0")
+)
+total_amount = sum(
+    (Decimal(x["total_amount"]) for x in assets),
+    Decimal("0")
+)
+total_allocated = sum(
+    (Decimal(x["allocated_amount"]) for x in assets),
+    Decimal("0")
+)
+total_unallocated = total_amount - total_allocated
+
+# ==========================================
+# ETPC OUTPUT
+# ==========================================
+
+ETPC_DATABASE = {
+    "project": PROJECT_NAME,
+    "version": PROJECT_VERSION,
+    "project_id": PROJECT_ID,
+
+    "classification": DATA_CLASSIFICATION,
+    "operation_mode": OPERATION_MODE,
+
+    "record_type": "ASSET_RESERVE_RECORD",
+
+    "created_at": datetime.now(
+        timezone.utc
+    ).isoformat(),
+
+    "asset_count": len(assets),
+
+    "summary": {
+        "total_base_amount": str(total_base),
+        "total_amount": str(total_amount),
+        "total_allocated": str(total_allocated),
+        "total_unallocated": str(total_unallocated)
+    },
+    "assets": assets,
+
+    "transaction": {
+        "enabled": False,
+        "transfer_enabled": False,
+        "onchain_execution": False,
+        "wallet_authorization": False
+
+# ==========================================
+# SAVE JSON
+# ==========================================
+
+output_file = Path("ETPC_ASSET_REGISTRY.json")
+
+output_file.write_text(
+    json.dumps(
+        ETPC_DATABASE,
+        indent=4,
+        ensure_ascii=False
+    ),
+    encoding="utf-8"
+
+# ==========================================
+# CONSOLE REPORT
+# ==========================================
+
+print("=" * 50)
+print("ETPC ASSET REGISTRY")
+print("=" * 50)
+
+print("Project:", PROJECT_NAME)
+print("Version:", PROJECT_VERSION)
+print("Assets:", len(assets))
+
+print("Total Base:", total_base)
+print("Total Amount:", total_amount)
+print("Total Allocated:", total_allocated)
+print("Total Unallocated:", total_unallocated)
+
+print("Operation:", OPERATION_MODE)
+print("Transfer:", "DISABLED")
+print("Database:", output_file)
+
+print("=" * 50)
+print("ETPC REGISTRY COMPLETED")
+
+Parameter
+Status
+Project
+ETPC
+Asset Records
+10
+Data Classification
+PRIVATE
+Storage
+JSON
+Decimal Precision
+Enabled
+Balance Validation
+Enabled
+Transfer Execution
+Disabled
+Blockchain Transaction
+None
+Record Mode
+Backup

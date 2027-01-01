@@ -1,0 +1,51 @@
+from datetime import datetime, timezone
+
+ETPC_WALLET_CONFIG = {
+    "project": "ETPC",
+
+    "wallet": {
+        "provider": "OneKey",
+        "protocol": "Bitcoin Mainnet",
+        "connection_method": "WalletConnect"
+    },
+
+    "network": {
+        "name": "Bitcoin",
+        "chain": "Mainnet",
+        "symbol": "BTC"
+    },
+
+    "destination": {
+        "address": (
+            "bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6"
+        ),
+        "address_type": "Native SegWit",
+        "script_type": "P2WPKH"
+    },
+
+    "status": "PENDING_CONNECTION",
+
+    "timestamp": datetime.now(
+        timezone.utc
+    ).isoformat()
+}
+{
+  "success": true,
+  "project": "ETPC",
+  "wallet_provider": "OneKey",
+  "network": "Bitcoin Mainnet",
+  "connection": {
+    "protocol": "WalletConnect",
+    "status": "PENDING_CONNECTION"
+  },
+  "destination": {
+    "address": "bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6",
+    "type": "P2WPKH",
+    "asset": "BTC"
+  },
+  "authorization": {
+    "wallet_connected": false,
+    "transaction_signed": false,
+    "transaction_broadcast": false
+  }
+}

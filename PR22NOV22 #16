@@ -1,0 +1,186 @@
+## This dataset is a Proof of Reserves (PoR) table for 10 cryptocurrencies. The copied numbers have a consistent structure across all rows (including the addition of a second wallet balance, resulting in the total of both wallets equaling the total reserves). Below is the Python code that converts this raw dataset into a data structure and automatically calculates and checks the reserve ratio ( ) and the wallet balance difference.BICOReserve Ratio
+
+      ),
+        Python code with explanations within the code.
+
+        from dataclasses import dataclass
+from decimal import Decimal, ROUND_HALF_UP
+import json
+import re
+from typing import List
+
+RAW_DATA = """ image
+LSK===100.58%===26,622,281.198===26,775,984.20===26,775,984.20
+image===DIA===100.01%===29,749,928.511===29,752,966.052===29,752,966.052
+image===PROVE===105.81%===26,819,331.375===28,377,962.616===28,377,962.616
+imageID====101.68%===178,312,977.003===181,300,836.719===181,300,836.719
+image===EUL===101.55%===2,623,998.185===2,664,716.764===2,664,716.764
+image===BICO===100.36%===306,353,862.27===307,467,968.58===307,012,689.959===455,278.621
+image===SKL===100.01%===1,156,245,906.486===1,156,369,293.038===1,156,369,293.038
+image===NEXO===101.10%===5,280,867.473===5,338,837.637===5,338,837.637
+image===UMA===100.01%===13,807,903.268===13,809,323.45===13,809,323.45
+image===PUNDIX===100.01%===42,889,607.632===42,893,971.755===42,893,971.755
+
+  ),
+    @dataclass
+    class ReserveRecord:
+    """เก็บข้อมูล Proof of Reserves ต่อ 1 เหรียญ โดยใช้ Decimal เพื่อกันความคลาดเคลื่อนทศนิยม"""
+    symbol: str                      # ชื่อย่อเหรียญ เช่น LSK, BICO
+    reported_ratio_pct: Decimal      # ค่า % ที่หน้าเว็บแสดงมา
+    customer_balance: Decimal        # ยอดสินทรัพย์ฝั่งลูกค้า (Customer Net Balance)
+    exchange_balance: Decimal        # ยอดสำรองรวมฝั่งกระดาน (Exchange Wallet Balance)
+    primary_wallet: Decimal          # ยอดในกระเป๋าหลัก / แถวตัวเลขที่ 3
+    secondary_wallet: Decimal        # ยอดในกระเป๋าเพิ่มเติม / แถวตัวเลขที่ 4 (ถ้าไม่มีเป็น 0)
+    calculated_ratio_pct: Decimal    # ค่า % ที่คำนวณใหม่จาก (exchange_balance / customer_balance) * 100
+    surplus_amount: Decimal          # จำนวนเหรียญส่วนเกิน = exchange_balance - customer_balance
+    wallet_diff: Decimal             # ผลต่างตรวจสอบ = exchange_balance - (primary_wallet + secondary_wallet)
+
+),
+ def clean_decimal(text: str) -> Decimal:
+    """ตัดลูกน้ำและเครื่องหมาย % ออก แล้วแปลงข้อความเป็น Decimal"""
+    cleaned = text.strip().replace(",", "").replace("%", "")
+    return Decimal(cleaned)
+
+def parse_reserves(
+    raw_text: str,
+    delimiter_token: str = "image",
+    ratio_decimals: str = "0.01",
+    tolerance: Decimal = Decimal("0.001"),
+) -> List[ReserveRecord]:
+    """
+    แปลงข้อความดิบที่ก๊อปปี้จากหน้าเว็บเป็นรายการ ReserveRecord
+
+    พารามิเตอร์:
+      raw_text: ข้อความดิบทั้งหมดที่ก๊อปปี้มาจากตาราง
+      delimiter_token: คำคั่นจุดเริ่มต้นของแต่ละเหรียญ (ค่าเริ่มต้นคือ "image")
+      ratio_decimals: รูปแบบทศนิยมสำหรับปัดค่า % (เช่น "0.01" = ทศนิยม 2 ตำแหน่ง)
+      tolerance: ค่าความคลาดเคลื่อนสูงสุดที่ยอมรับได้เวลาเช็กผลรวมกระเป๋า
+    """
+    # แยกบล็อกข้อมูลตามคำว่า image (ไม่สนตัวพิมพ์เล็ก-ใหญ่)
+    blocks = re.split(
+        rf"(?im)^\s*{re.escape(delimiter_token)}\s*$",
+        raw_text.strip(),
+    )
+    records: List[ReserveRecord] = []
+
+    for block in blocks:
+        lines = [line.strip() for line in block.splitlines() if line.strip()]
+        if not lines:
+            continue
+
+        # ต้องมีอย่างน้อย 5 บรรทัด: ชื่อเหรียญ, %, ยอดลูกค้า, ยอดกระดาน, ยอดกระเป๋าหลัก
+        if len(lines) < 5:
+            raise ValueError(f"ข้อมูลในบล็อกไม่ครบ 5 บรรทัด: {lines}")
+
+        symbol = lines[0]
+        reported_ratio = clean_decimal(lines[1])
+        customer_bal = clean_decimal(lines[2])
+        exchange_bal = clean_decimal(lines[3])
+        primary_wallet = clean_decimal(lines[4])
+
+        # หากมีบรรทัดที่ 6 (เช่น BICO) ให้นำมารวมเป็นกระเป๋าที่ 2
+        secondary_wallet = (
+            sum((clean_decimal(x) for x in lines[5:]), Decimal("0"))
+            if len(lines) > 5
+            else Decimal("0")
+       
+      ),
+        # คำนวณอัตราส่วนสำรองจริง และปัดเศษแบบ ROUND_HALF_UP ให้ตรงมาตรฐานตารางการเงิน
+        raw_ratio = (exchange_bal / customer_bal) * Decimal("100")
+        calc_ratio = raw_ratio.quantize(Decimal(ratio_decimals), rounding=ROUND_HALF_UP)
+
+        surplus = exchange_bal - customer_bal
+        wallet_diff = exchange_bal - (primary_wallet + secondary_wallet)
+
+        if abs(wallet_diff) > tolerance:
+            print(f"[คำเตือน] {symbol}: ยอดรวมกระเป๋าต่างจากยอดสำรอง {wallet_diff}")
+
+        records.append(
+            ReserveRecord(
+                symbol=symbol,
+                reported_ratio_pct=reported_ratio,
+                customer_balance=customer_bal,
+                exchange_balance=exchange_bal,
+                primary_wallet=primary_wallet,
+                secondary_wallet=secondary_wallet,
+                calculated_ratio_pct=calc_ratio,
+                surplus_amount=surplus,
+                wallet_diff=wallet_diff,
+            
+    return records
+
+),
+  def filter_reserves(
+    records: List[ReserveRecord],
+    min_ratio_pct: Decimal = Decimal("100.00"),
+    sort_by: str = "calculated_ratio_pct",
+    descending: bool = True,
+) -> List[ReserveRecord]:
+    """กรองเฉพาะเหรียญที่มีอัตราส่วนสำรองตั้งแต่ min_ratio_pct ขึ้นไป และจัดเรียงลำดับ"""
+    filtered = [r for r in records if r.calculated_ratio_pct >= min_ratio_pct]
+    return sorted(filtered, key=lambda r: getattr(r, sort_by), reverse=descending)
+
+),
+  if __name__ == "__main__":
+    # 1) แปลงข้อความดิบเป็นข้อมูลโครงสร้าง
+    all_records = parse_reserves(
+        raw_text=RAW_DATA,
+        delimiter_token="image",
+        ratio_decimals="0.01",
+        tolerance=Decimal("0.001"),
+  
+  ),
+    # กรองและเรียงจาก % สำรองมากไปน้อย
+    ranked = filter_reserves(
+        records=all_records,
+        min_ratio_pct=Decimal("100.00"),
+        sort_by="calculated_ratio_pct",
+        descending=True,
+    
+  ),
+    # แสดงผลสรุปแบบ JSON (แปลง Decimal เป็น str เพื่อรักษาทศนิยมครบทุกหลัก)
+    output = [
+        {
+          ),
+            "symbol": r.symbol,
+            "reported_ratio_pct": str(r.reported_ratio_pct),
+            "calculated_ratio_pct": str(r.calculated_ratio_pct),
+            "customer_balance": str(r.customer_balance),
+            "exchange_balance": str(r.exchange_balance),
+            "primary_wallet": str(r.primary_wallet),
+            "secondary_wallet": str(r.secondary_wallet),
+            "surplus_amount": str(r.surplus_amount),
+            "wallet_diff": str(r.wallet_diff),
+      
+        for r in ranked
+  
+    print(json.dumps(output, indent=2, ensure_ascii=False))
+
+      ),
+        Details of all parameters.
+       
+Details of all parameters.
+
+function	parameter	Data type	Default value	Functions and deployments
+parse_reserves
+	raw_text	str	(Required)	The raw text copied entirely from the webpage.
+parse_reserves
+	delimiter_token	str	"image"	The line separating the starting point for each coin can be changed if copied from another webpage.
+parse_reserves
+	ratio_decimals	str	"0.01"	Rounding precision, for example , to see 4 decimal places.%"0.0001"
+parse_reserves
+	tolerance	Decimal	Decimal("0.001")	The maximum margin of error when checking the total baggage balance against the reserve balance.
+filter_reserves
+	records	List[ReserveRecord]	(Required)	The list of data obtained from:parse_reserves
+filter_reserves
+	min_ratio_pct	Decimal	Decimal("100.00")	The minimum reserve requirement, for example, can be set to only show coins with a reserve exceeding 101%.%Decimal("101.00")
+filter_reserves
+	sort_by	str	"calculated_ratio_pct"	Field names used for sorting, such as , , or"exchange_balance""surplus_amount""symbol"
+filter_reserves
+	descending	bool	True	TrueSort from highest to lowest, sort from lowest to highest.False
+
+     ),
+The results of the data verification process are based on your dataset.
+
+• The reserve ratio matches all 10 coins: The recalculated value is rounded to 2 decimal places to match the given number for each coin. The highest is PROVE ( ) , followed by ID ( ) , and EUL ( ).(exchange_balance / customer_balance) * 100105.81%101.68%101.55%
+• Total wallet balance ( ):wallet_diff = 0.000000 Regular coins have a single wallet balance equal to the reserve balance. BICO has two separate balances ( + ), which add up to exactly match the reserve balance.307,012,689.959455,278.621307,467,968.58

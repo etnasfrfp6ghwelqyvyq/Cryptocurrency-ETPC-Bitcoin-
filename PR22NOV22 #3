@@ -1,0 +1,146 @@
+ETPC Asset Registry – Batch 03
+Asset
+Reserve Ratio
+Account Balance
+USDE
+101.54%
+240,475,962.472
+LTC
+100.32%
+5,370,669.786
+FDUSD
+106.77%
+214,842,711.963
+AVAX
+100.01%
+32,091,363.084
+ASTER
+100.06%
+402,263,838.557
+SHIB
+100.01%
+49,812,369,590,103.03
+CAKE
+103.27%
+119,791,271.435
+XAUT
+100.58%
+47,709.696
+ENA
+100.18%
+1,567,215,026.291
+AAVE
+100.01%
+1,608,549.778
+
+from decimal import Decimal
+
+BATCH_03 = {
+    "USDE": {
+        "reserve_ratio": "101.54",
+        "net_account_balances": "240475962.472",
+        "onchain_wallet_balance": "244183394.505",
+        "wallet_breakdown": [
+            "227119221.617",
+            "17064172.888"
+    },
+    "LTC": {
+        "reserve_ratio": "100.32",
+        "net_account_balances": "5370669.786",
+        "onchain_wallet_balance": "5387807.174",
+        "wallet_breakdown": [
+            "5371499.368",
+            "16307.806"
+    },
+    "FDUSD": {
+        "reserve_ratio": "106.77",
+        "net_account_balances": "214842711.963",
+        "onchain_wallet_balance": "229391521.029",
+        "wallet_breakdown": [
+            "229389262.582",
+            "2258.447"
+    },
+    "AVAX": {
+        "reserve_ratio": "100.01",
+        "net_account_balances": "32091363.084",
+        "onchain_wallet_balance": "32094573.944",
+        "wallet_breakdown": [
+            "31108047.211",
+            "986526.733"
+    },
+    "ASTER": {
+        "reserve_ratio": "100.06",
+        "net_account_balances": "402263838.557",
+        "onchain_wallet_balance": "402486740.425",
+        "wallet_breakdown": [
+            "401493549.331",
+            "993191.094"
+    },
+    "SHIB": {
+        "reserve_ratio": "100.01",
+        "net_account_balances": "49812369590103.03",
+        "onchain_wallet_balance": "49817352860973.03",
+        "wallet_breakdown": [
+            "49809894343649.02",
+            "7458517324.001"
+    },
+    "CAKE": {
+        "reserve_ratio": "103.27",
+        "net_account_balances": "119791271.435",
+        "onchain_wallet_balance": "123709095.701",
+        "wallet_breakdown": [
+            "123709095.701",
+            None
+    },
+    "XAUT": {
+        "reserve_ratio": "100.58",
+        "net_account_balances": "47709.696",
+        "onchain_wallet_balance": "47987.237",
+        "wallet_breakdown": [
+            "46711.163",
+            "1276.074"
+    },
+    "ENA": {
+        "reserve_ratio": "100.18",
+        "net_account_balances": "1567215026.291",
+        "onchain_wallet_balance": "1569994075.069",
+        "wallet_breakdown": [
+            "1569994075.069",
+            None
+    },
+    "AAVE": {
+        "reserve_ratio": "100.01",
+        "net_account_balances": "1608549.778",
+        "onchain_wallet_balance": "1608712.461",
+        "wallet_breakdown": [
+            "1608712.461",
+            None
+            
+# Append Batch 03 to existing ETPC registry
+ASSETS.update(BATCH_03)
+
+print("ETPC Batch 03 imported successfully")
+print("Total registered assets:", len(ASSETS))
+
+Asset
+ผลตรวจสอบ
+USDE
+MATCHED
+LTC
+MATCHED
+FDUSD
+MATCHED
+AVAX
+MATCHED
+ASTER
+MATCHED
+SHIB
+คลาดเคลื่อน 0.009
+CAKE
+ข้อมูล Wallet ยังไม่ครบ
+XAUT
+MATCHED
+ENA
+ข้อมูล Wallet ยังไม่ครบ
+AAVE
+ข้อมูล Wallet ยังไม่ครบ

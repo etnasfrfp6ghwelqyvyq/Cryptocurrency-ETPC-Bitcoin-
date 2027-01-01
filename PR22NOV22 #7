@@ -1,0 +1,295 @@
+ETPC Asset Registry – Version 1.2
+ข้อมูลชุดใหม่ประกอบด้วย 10 สินทรัพย์
+Tag	Asset	Reserve Ratio
+ETPC-OP-001	OP	100.01%
+ETPC-WIF-002	WIF	100.04%
+ETPC-SKY-003	SKY	100.01%
+ETPC-DODO-004	DODO	100.11%
+ETPC-VIRTUAL-005	VIRTUAL	100.81%
+ETPC-AXS-006	AXS	101.13%
+ETPC-GALA-007	GALA	100.22%
+ETPC-ZAMA-008	ZAMA	101.83%
+ETPC-MORPHO-009	MORPHO	101.37%
+ETPC-EIGEN-010	EIGEN	100.04%
+โครงสร้างข้อมูลจะเก็บตัวเลขทั้ง 3–4 ช่องตามต้นฉบับ พร้อมเก็บเปอร์เซ็นต์และคำนวณส่วนต่างเพื่อตรวจสอบย้อนหลัง
+
+Python – ETPC Asset Reserve Import
+สร้างไฟล์ etpc_asset_reserve.py
+nope:::from decimal import Decimal, ROUND_HALF_UP
+from datetime import datetime, timezone
+import json
+import hashlib
+from pathlib import Path
+
+# ==================================================
+# ETPC ASSET RESERVE REGISTRY
+# Version: 1.2.0
+# Network: Multi-Asset Registry
+# Mode: DATA_IMPORT_ONLY
+# ==================================================
+
+PROJECT = "ETPC"
+VERSION = "1.2.0"
+
+DATABASE = Path("etpc_asset_reserve.json")
+
+ASSETS = [
+    {
+        "tag": "ETPC-OP-001",
+        "symbol": "OP",
+        "ratio": "100.01",
+        "source_amount": "345541129.224",
+        "total_amount": "345575691.373",
+        "recorded_amount": "345575691.373",
+        "difference": None
+    },
+        "tag": "ETPC-WIF-002",
+        "symbol": "WIF",
+        "ratio": "100.04",
+        "source_amount": "164146403.301",
+        "total_amount": "164216664.696",
+        "recorded_amount": "163414462.20",
+        "difference": "802202.496"
+    },
+        "tag": "ETPC-SKY-003",
+        "symbol": "SKY",
+        "ratio": "100.01",
+        "source_amount": "432917245.186",
+        "total_amount": "432960641.141",
+        "recorded_amount": "432960641.141",
+        "difference": None
+    },
+        "tag": "ETPC-DODO-004",
+        "symbol": "DODO",
+        "ratio": "100.11",
+        "source_amount": "495283213.186",
+        "total_amount": "495813503.679",
+        "recorded_amount": "495813503.679",
+        "difference": None
+    },
+        "tag": "ETPC-VIRTUAL-005",
+        "symbol": "VIRTUAL",
+        "ratio": "100.81",
+        "source_amount": "51664380.03",
+        "total_amount": "52083929.131",
+        "recorded_amount": "52083929.131",
+        "difference": None
+    },
+        "tag": "ETPC-AXS-006",
+        "symbol": "AXS",
+        "ratio": "101.13",
+        "source_amount": "27654801.523",
+        "total_amount": "27966242.877",
+        "recorded_amount": "27966242.877",
+        "difference": None
+    },
+        "tag": "ETPC-GALA-007",
+        "symbol": "GALA",
+        "ratio": "100.22",
+        "source_amount": "12553099430.732",
+        "total_amount": "12580872973.813",
+        "recorded_amount": "12580872973.813",
+        "difference": None
+    },
+        "tag": "ETPC-ZAMA-008",
+        "symbol": "ZAMA",
+        "ratio": "101.83",
+        "source_amount": "324879539.954",
+        "total_amount": "330810371.158",
+        "recorded_amount": "330810371.158",
+        "difference": None
+    },
+        "tag": "ETPC-MORPHO-009",
+        "symbol": "MORPHO",
+        "ratio": "101.37",
+        "source_amount": "10902772.833",
+        "total_amount": "11051993.512",
+        "recorded_amount": "11051993.512",
+        "difference": None
+    },
+        "tag": "ETPC-EIGEN-010",
+        "symbol": "EIGEN",
+        "ratio": "100.04",
+        "source_amount": "158253873.838",
+        "total_amount": "158311951.959",
+        "recorded_amount": "158311951.959",
+        "difference": None
+
+def decimal(value):
+    return Decimal(str(value))
+
+
+def calculate_difference(asset):
+    return (
+        decimal(asset["total_amount"])
+        - decimal(asset["recorded_amount"])
+    )
+def calculate_ratio(asset):
+    return (
+        decimal(asset["total_amount"])
+        / decimal(asset["source_amount"])
+        * Decimal("100")
+    )
+def validate_asset(asset):
+
+    source = decimal(asset["source_amount"])
+    total = decimal(asset["total_amount"])
+    recorded = decimal(asset["recorded_amount"])
+
+    if source <= 0 or total < 0 or recorded < 0:
+        raise ValueError(
+            f"Invalid amount: {asset['symbol']}"
+        )
+    calculated_difference = calculate_difference(asset)
+
+    if calculated_difference < 0:
+        raise ValueError(
+            f"Recorded amount exceeds total: {asset['symbol']}"
+        )
+    if asset["difference"] is not None:
+        supplied_difference = decimal(asset["difference"])
+
+        if supplied_difference != calculated_difference:
+            raise ValueError(
+                f"Difference mismatch: {asset['symbol']}"
+            )
+    calculated_ratio = calculate_ratio(asset)
+
+    reported_ratio = decimal(asset["ratio"])
+
+    rounded_ratio = calculated_ratio.quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP
+    )
+    if rounded_ratio != reported_ratio:
+        raise ValueError(
+            f"Ratio mismatch: {asset['symbol']}"
+        )
+    return True
+def build_record(asset):
+    validate_asset(asset)
+    record = {
+        **asset,
+        "difference": str(calculate_difference(asset)),
+        "calculated_ratio": str(
+            calculate_ratio(asset).quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_U,
+        ),
+        "asset_class": "DIGITAL_ASSET",
+        "registry": "ETPC_ASSET_RESERVE",
+        "record_type": "RESERVE_SNAPSHOT",
+        "status": "RECORDED",
+        "verification": "NOT_BLOCKCHAIN_VERIFIED",
+        "transfer_status": "NO_TRANSFER",
+        "mint_status": "NO_MINT",
+        "burn_status": "NO_BURN",
+        "tag_status": "INTERNAL_TAG",
+        "timestamp": datetime.now(
+            timezone.utc
+        ).isoformat()
+   )
+    canonical = json.dumps(
+        record,
+        sort_keys=True,
+        separators=(",", ":")
+   )
+    record["record_hash"] = hashlib.sha256(
+        canonical.encode()
+    ).hexdigest()
+
+    return record
+
+def load_database():
+
+    if DATABASE.exists():
+        with DATABASE.open("r", encoding="utf-8") as file:
+            return json.load(file)
+
+    return {
+        "project": PROJECT,
+        "version": VERSION,
+        "registry": "ETPC_ASSET_RESERVE",
+        "assets": [],
+        "audit_history": []
+)
+ def import_assets():
+
+    database = load_database()
+
+    existing_tags = {
+        item["tag"]
+        for item in database["assets"]
+   )
+    imported = []
+
+    for asset in ASSETS:
+
+        if asset["tag"] in existing_tags:
+            print(f"[SKIP] {asset['tag']} already exists")
+            continue
+
+        record = build_record(asset)
+
+        database["assets"].append(record)
+
+        database["audit_history"].append({
+            "action": "ASSET_RESERVE_IMPORT",
+            "tag": asset["tag"],
+            "symbol": asset["symbol"],
+            "status": "SUCCESS",
+            "timestamp": record["timestamp"]
+       )
+        imported.append(record)
+
+        print(
+            f"[OK] {asset['symbol']} | "
+            f"{asset['ratio']}% | "
+            f"TAG: {asset['tag']}"
+   )
+    database["version"] = VERSION
+    database["last_updated"] = datetime.now(
+        timezone.utc
+    ).isoformat()
+
+    temp_file = DATABASE.with_suffix(".tmp")
+
+    with temp_file.open("w", encoding="utf-8") as file:
+        json.dump(
+            database,
+            file,
+            indent=4,
+            ensure_ascii=False
+   )
+    temp_file.replace(DATABASE)
+    
+    print("\n================================")
+    print("ETPC ASSET IMPORT COMPLETED")
+    print("================================")
+    print(f"Imported: {len(imported)}")
+    print(f"Total assets: {len(database['assets'])}")
+    print(f"Database: {DATABASE}")
+    print("Transfer: DISABLED")
+    print("Minting: DISABLED")
+    print("Blockchain verification: PENDING")
+
+if __name__ == "__main__":
+    import_assets()
+    
+ โค้ดนี้ตรวจสอบเปอร์เซ็นต์จาก total_amount / source_amount และตรวจสอบส่วนต่างจาก total_amount - recorded_amount โดยจะหยุดนำเข้าหากข้อมูลไม่ตรงกัน
+ 
+ ETPC System Parameters
+Parameter	Value
+Project	ETPC
+Version	1.2.0
+Module	Asset Reserve Registry
+Import Mode	Batch Import
+Data Type	Decimal
+Storage	JSON
+Duplicate Protection	Enabled
+Audit History	Enabled
+SHA-256 Record Hash	Enabled
+Transfer	Disabled
+Minting	Disabled
+Burning	Disabled
+Blockchain Verification	Pending
